@@ -19,7 +19,7 @@ metadata:
 
 相關 skill：
 - `elf-cicd-desktop` — 三平台 release workflow、secrets 檢查、latest.json 驗證
-- `elf-cicd-versioning` — `scripts/version.mjs`、版號 PR 與在 `release` 上打 tag
+- `elf-cicd-versioning` — `<repo>/scripts/version.mjs`、版號 PR 與在 `release` 上打 tag
 - `elf-vue` — 前端元件 / store 規範（desktop 橋接只能在 `api/` 層被呼叫）
 - `elf-stack` — 團隊版本總表（Node 24.22.2、pnpm 版號）
 
@@ -115,7 +115,7 @@ metadata:
 
 ### 版號
 
-23. **MUST NOT** 手動修改 `tauri.conf.json`、`Cargo.toml`、`Cargo.lock` 的版號；一律 `pnpm version:patch|minor|major`（`scripts/version.mjs`，見 `elf-cicd-versioning`）。
+23. **MUST NOT** 手動修改 `tauri.conf.json`、`Cargo.toml`、`Cargo.lock` 的版號；一律 `pnpm version:patch|minor|major`（`<repo>/scripts/version.mjs`，見 `elf-cicd-versioning`）。
     WHY：版號同時存在 package.json ×2、tauri.conf.json、Cargo.toml `[package]`、Cargo.lock、.csproj；`Cargo.lock` 落後會讓 `cargo build --locked` 失敗。
 24. **MUST** `version.mjs` 的 Cargo.lock 規則使用 `name = "<appname>"`（Cargo.toml `[package] name`）比對；改 crate 名稱時同步修改。
 
@@ -234,7 +234,7 @@ export async function readSetting(key: string): Promise<string | null> {
 | 桌面正式版顯示假資料 | 建置時沒設 `VITE_USE_MOCK=false`（程式預設開） | 在 release workflow 設定（規則 13b） |
 | Windows 更新後「程式和功能」出現兩筆 | `latest.json` 指向 `.msi`，使用者裝的是 `-setup.exe` | `updaterJsonPreferNsis: true` |
 | 瀏覽器版白畫面 / 主 chunk 暴增 | 前端靜態 `import '@tauri-apps/api'` | 改在 `desktop.ts` 內動態 `import()` |
-| `cargo build --locked` 失敗 | `Cargo.lock` 版號落後 | 用 `scripts/version.mjs`，不要手改 |
+| `cargo build --locked` 失敗 | `Cargo.lock` 版號落後 | 用 `<repo>/scripts/version.mjs`，不要手改 |
 | 改版後使用者設定 / 資料不見 | `identifier` 被改動 | 還原原 `identifier` |
 | e2e 找不到桌面專屬元素 | 沒模擬 `__TAURI_INTERNALS__` | `page.addInitScript` 注入 |
 
@@ -249,4 +249,4 @@ export async function readSetting(key: string): Promise<string | null> {
 - 預設 CSP 其餘指令（`img-src` / `style-src 'unsafe-inline'` / `font-src`，沿用參考專案）是否收緊為團隊基線；`connect-src` 已定（規則 13a）。
 - Windows 程式碼簽章憑證是否導入；Apple 公證採 Apple ID 或 API key 方式、帳號由誰持有。
 - 私鑰備份的團隊密碼管理器（工具與存放路徑）尚未指定。
-- `scripts/version.mjs` 的完整內容與目標檔清單以 `elf-cicd-versioning` 為準；本 skill 只規範 Tauri 相關的三個檔案。
+- `<repo>/scripts/version.mjs` 的完整內容與目標檔清單以 `elf-cicd-versioning` 為準；本 skill 只規範 Tauri 相關的三個檔案。

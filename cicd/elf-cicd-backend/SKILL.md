@@ -75,7 +75,7 @@ metadata:
 
 20. MUST 維持 job id `server`、`name: server (build · tests)`。為什麼：branch protection 的 required check 以 `name` 比對，改名會讓 PR 永遠等不到狀態。`server` MUST 加進 `ci.yml` 彙總 job `ci` 的 `needs:`（elf-cicd-frontend 規則 23）；組織 ruleset 只要求 `ci`，沒列進去的 job 失敗也擋不住發佈。
 21. MUST NOT 使用 `paths:` 過濾或 `continue-on-error: true`（理由同 elf-cicd-frontend 規則 24、26）。
-22. MUST `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；MUST NOT 改回 `@vN`、`@stable` 或分支名。為什麼：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+22. MUST `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；MUST NOT 改回 `@vN`、`@stable` 或分支名。為什麼：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ## 3. 標準範本
 

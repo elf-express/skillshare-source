@@ -84,7 +84,7 @@ metadata:
     為什麼：組織 ruleset 把 `ci` 設為 required check；被路徑過濾掉的 workflow 不會回報狀態，PR 與發佈會永遠卡在 "Expected — Waiting for status"。
 25. MUST NOT 改彙總 job 的 `name: ci`：組織 ruleset 以這個名稱比對。其他 job 可以改名；改 job id 時，同一個 PR 必須同步改 `ci` 的 `needs:`。
 26. MUST NOT 在 CI 加 `continue-on-error: true` 讓失敗的步驟變綠。
-27. MUST `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；MUST NOT 改回 `@vN`、`@stable` 或分支名。為什麼：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+27. MUST `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；MUST NOT 改回 `@vN`、`@stable` 或分支名。為什麼：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ## 3. 標準範本
 

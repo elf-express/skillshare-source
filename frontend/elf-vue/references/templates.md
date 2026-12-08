@@ -378,7 +378,7 @@ export function useElementSize(el: Ref<HTMLElement | null>) {
 
 ### 7.1 `src/api/http.ts`
 
-**唯一版本在 `elf-api-contract` 的 `references/client-templates.md` §1**
+**唯一版本在 `api/elf-api-contract/references/client-templates.md` §1**
 （含 `http` axios 實例、`USE_MOCK`、`ApiError`、`normalizeError`、token 讀寫、`delay`，以及 §1.1 的 `http.test.ts`）。
 本檔**不重複**這段程式碼，避免兩份 `ApiError` / `normalizeError` 漂移；請照該檔原樣複製。
 

@@ -50,7 +50,7 @@ metadata:
    `allure generate --clean`（Allure 3 無此旗標）。
 7. **MUST** Allure 為「附加」報告：Playwright 在 CI 仍保留 `github` reporter 以顯示 PR 註解（見 `elf-e2e` §3.1）。
 8. **MUST NOT** 未經團隊決定就啟用 quality gate 或發布到 GitHub Pages（見 §6）。
-9. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+9. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ## 3. 標準範本
 
@@ -186,7 +186,7 @@ pnpm exec allure run -- pnpm test:e2e                        # 執行測試並�
 ```
 
 多個 job（web / e2e / server）各自產生結果時：各 job 上傳 `allure-results/` 為 artifact（名稱不同），
-最後一個 job 用 `actions/download-artifact` v5（SHA 見 elf-stack 3.5；`merge-multiple: true`、`path: allure-results`）下載後再 `generate` 一次。
+最後一個 job 用 `actions/download-artifact` v5（SHA 見 elf-stack 3.5；`merge-multiple: true`，`path` 設為 `allure-results`）下載後再 `generate` 一次。
 完整 workflow 由 `elf-cicd-frontend` / `elf-cicd-backend` 維護。
 
 ### 3.8 Quality gate（範本，啟用前需團隊決定門檻）

@@ -93,7 +93,7 @@ metadata:
    ```
 
 10. **MUST** `HANDOFF.md` 內的路徑與實際目錄一致。參考專案把 `project/` 改名為 `prototype/`、`README.md` 改名為 `HANDOFF.md`，但 `HANDOFF.md` 仍寫 `project/TypingTrainer.dc.html`——搬移時 **MUST** 同步改寫或在開頭加路徑對照。
-11. **MUST** 交接前確認 `_ds/readme.md` 引用的檔案都在。參考交接包的 readme 引用 `assets/icons/Icon.d.ts`、`guidelines/`、`ui_kits/`、`SKILL.md`，實際都**不在**包內——缺檔 **MUST** 補齊或在 SPEC.md「待確認」列出。
+11. **MUST** 交接前確認 `_ds/readme.md` 引用的檔案都在。參考交接包的 readme 引用的圖示型別檔（位置 `_ds/assets/icons/Icon.d.ts`）與 `guidelines/`、`ui_kits/`、`SKILL.md`，實際都**不在**包內——缺檔 **MUST** 補齊或在 SPEC.md「待確認」列出。
 12. **MUST** 交接包進版控後**唯讀**：之後的設計變更走新一輪對話 + 新的匯出，不在 repo 內手改原型 HTML。
 
 ### 2.4 AI 讀取與實作（MUST / MUST NOT）
@@ -271,4 +271,4 @@ export const theme = {
 9. **圖表函式庫**：簡報提到 ECharts，參考實作用手寫 SVG polyline；團隊標準未定（配色規則見 `dataviz` 類 skill，值仍須 token 化）。
 10. **驗收視窗與截圖基準**：規則 32 的視窗組合、是否在 CI 跑 Playwright 截圖基準、基準影像的作業系統（Windows / Linux runner 字型不同）未定。
 11. **zh-TW 字型是否自帶**：Tauri Linux 版若系統無 `Noto Sans TC`，是否隨 app 打包字型檔未定。
-12. **DS 圖示後綴語意**：readme 只確認 `3` = Outlined；`2` 與無後綴的對應（Filled / TwoTone）需以 `assets/icons/Icon.d.ts` 確認，而該檔不在參考交接包內。
+12. **DS 圖示後綴語意**：readme 只確認 `3` = Outlined；`2` 與無後綴的對應（Filled / TwoTone）需以 `_ds/assets/icons/Icon.d.ts` 確認，而該檔不在參考交接包內。

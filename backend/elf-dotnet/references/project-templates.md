@@ -355,7 +355,7 @@ public static class CrudEndpoints
 服務回傳結果 enum 或 `T?`；endpoint 用這個 helper 轉成帶 `code` 的 RFC 9457 ProblemDetails。
 驗證失敗（400 + `errors`）用 elf-api-design 的 `ApiValidation.Problem(...)`。
 
-唯一定義在 **elf-api-design** [`references/server-templates.md` §1.1](../../../api/elf-api-design/references/server-templates.md)（`server/src/<App>.Api/Infrastructure/Problems.cs`：`BadRequest` / `Forbidden` / `NotFound` / `Conflict`，皆回 `ProblemHttpResult` 並帶 `code` extension）。本 skill 不另寫一份，**MUST NOT** 複製到其他位置。
+唯一定義在 **elf-api-design** 的 `api/elf-api-design/references/server-templates.md` §1.1（`server/src/<App>.Api/Infrastructure/Problems.cs`：`BadRequest` / `Forbidden` / `NotFound` / `Conflict`，皆回 `ProblemHttpResult` 並帶 `code` extension）。本 skill 不另寫一份，**MUST NOT** 複製到其他位置。
 
 ## 12. Claim 名稱（`ElfClaimTypes`）
 
