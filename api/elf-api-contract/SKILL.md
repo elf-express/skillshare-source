@@ -112,7 +112,7 @@ DTO ↔ Entity 投影與 schema 見 **elf-sqlsugar**；前端 store/元件寫法
 
 ### 2.7 Schema 匯出
 
-29. **MUST** DB schema 由 CodeFirst Entity 產生，匯出檔（參考專案為 `server/db/schema.sql`，由 `scripts/export-schema.mjs` 產生）**MUST NOT** 手動編輯；改 Entity 的 PR **MUST** 同時重新匯出並提交。注意：這支腳本匯出的是**資料庫 DDL**，不是 API 契約。
+29. **MUST** DB schema 由 CodeFirst Entity 產生，匯出檔（參考專案為 `server/db/schema.sql`，由 `<repo>/scripts/export-schema.mjs` 產生）**MUST NOT** 手動編輯；改 Entity 的 PR **MUST** 同時重新匯出並提交。注意：這支腳本匯出的是**資料庫 DDL**，不是 API 契約。
 30. **新專案 MUST（參考專案未實作）** PostgreSQL 18 專案改用 `pg_dump --schema-only --no-owner --no-privileges` 匯出，腳本包在 `package.json` 的 `db:schema`。
 31. **MUST NOT** 用 DB schema 推導 TS 型別；wire type 以 DTO 為準，DTO 與 Entity 可以不同（elf-sqlsugar）。
 
@@ -245,7 +245,7 @@ group.MapGet("/summary", async (IStatsService stats, ClaimsPrincipal user, Cance
 ## 6. 待確認
 
 1. **型別產生方式**：維持手寫 `types.ts`（參考專案做法），或導入 OpenAPI → TS 產生器（例如 `openapi-typescript`），並在 build 時輸出 OpenAPI 文件（`Microsoft.Extensions.ApiDescription.Server`）納入版控做 diff？
-2. **參考專案沒有 API schema 匯出腳本**：`scripts/export-schema.mjs` 只匯出 SQLite DDL。PostgreSQL 版的輸出路徑（`server/db/schema.sql`？）與是否在 CI 檢查差異，需團隊決定。
+2. **參考專案沒有 API schema 匯出腳本**：`<repo>/scripts/export-schema.mjs` 只匯出 SQLite DDL。PostgreSQL 版的輸出路徑（`server/db/schema.sql`？）與是否在 CI 檢查差異，需團隊決定。
 3. **正式 build 的 mock 檢查**：`VITE_USE_MOCK` 的預設已定案（程式碼預設開、`.env.example` 為 `true`、`web.Dockerfile` 為 `false`）；是否另在 CI 加檢查，防止正式映像以 `VITE_USE_MOCK=true` 建置？
 4. **本機開發連線方式**：維持 `VITE_API_BASE_URL=https://localhost:<port>/api` + 後端 CORS（參考專案），或改用 Vite `server.proxy` 把 `/api` 代理到後端（無需 CORS）？
 5. **錯誤碼集中管理**：`code` 清單放 `docs/api-contract.md`（本文），是否另外產生 TS 字串聯集（`type ApiErrorCode = ...`）？

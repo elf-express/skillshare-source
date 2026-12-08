@@ -105,7 +105,7 @@ server/tests/Acme.Api.IntegrationTests/
 2. **MUST NOT** 在整合測試中使用 `static` 可變狀態。
 3. **MUST NOT** 在測試中 `Thread.Sleep` 等待背景工作；背景工作（Hangfire 等）在 `Testing` 環境關閉，
    改為直接呼叫其 Job 方法測試。
-4. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+4. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ## 3. 標準範本
 

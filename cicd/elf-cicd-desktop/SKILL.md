@@ -104,7 +104,7 @@ metadata:
 24. **MUST** 專案同時發佈容器映像（release.yml 內有 `docker` job，見 `elf-cicd-docker`）時保留 release-body.md 最後的 GHCR 行，並把 `<owner>/<repo>` 換成**小寫**；沒有容器映像時刪除該行與其上方的 `---`。
 25. **MUST** `tauri-action` step 的 `env` 設 `VITE_USE_MOCK: 'false'` 與 `VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}`，並在 repo **Settings → Secrets and variables → Actions → Variables** 建立 `VITE_API_BASE_URL`（正式 API 的完整網址，例如 `https://api.example.com/api`）。
     WHY：桌面版由 `beforeBuildCommand` 建置，不經過 `web.Dockerfile`，那裡的 `ARG VITE_USE_MOCK=false` 管不到；`VITE_*` 在建置時就寫死，漏設的話發出去的安裝檔會用假資料、而且打到不存在的相對路徑 `/api`（參考專案 TypingTrainer 就是這樣）。見 `elf-tauri` 規則 13b。
-26. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+26. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ---
 
@@ -145,7 +145,7 @@ metadata:
 | `APPLE_TEAM_ID` | 選用（公證） | Apple Developer 會員頁面 |
 | `GITHUB_TOKEN` | 自動 | 不需建立 |
 
-完整步驟（CSR、Developer ID Application 憑證、備份金鑰）見 `elf-tauri` 的 `references/signing-and-keys.md`。
+完整步驟（CSR、Developer ID Application 憑證、備份金鑰）見 elf-tauri 的 `desktop/elf-tauri/references/signing-and-keys.md`。
 
 ### 發佈後確認
 

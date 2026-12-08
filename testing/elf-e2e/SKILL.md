@@ -117,7 +117,7 @@ playwright/.auth/        ← 登入變體的 storageState 輸出，MUST 加入 .
 - **MUST** flaky 測試先用 `pnpm exec playwright test <file> --repeat-each=10` 重現，再看 `test-results/**/trace.zip`
   （`pnpm exec playwright show-trace <path>`）與影片，**MUST NOT** 用加大 retries 或 `waitForTimeout` 掩蓋。
 - **MUST** 修 bug 的 E2E：把修正改回去確認測試會紅，再改回來。
-1. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+1. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ## 3. 標準範本
 

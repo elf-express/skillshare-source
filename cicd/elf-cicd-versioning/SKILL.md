@@ -21,7 +21,7 @@ metadata:
 
 ## 1. 何時使用
 
-- 新 repo 建立 `scripts/version.mjs` 與 `release.yml` 的觸發
+- 新 repo 建立 `<repo>/scripts/version.mjs` 與 `release.yml` 的觸發
 - 要升 patch / minor / major
 - 要發一個正式版本
 - 「tag 推了 release 沒跑」、「release.yml 的 verify 失敗」、「沒要發卻多了一個 tag」
@@ -32,7 +32,7 @@ metadata:
 
 **版號來源**
 
-1. MUST 以根 `package.json` 的 `version` 為唯一來源；所有其他版號檔案由 `scripts/version.mjs` 改寫。
+1. MUST 以根 `package.json` 的 `version` 為唯一來源；所有其他版號檔案由 `<repo>/scripts/version.mjs` 改寫。
 2. MUST NOT 手動編輯任何版號欄位（`package.json`、`apps/package.json`、`tauri.conf.json`、`Cargo.toml`、`Cargo.lock`、API csproj 的 `<Version>`）。
    為什麼：版號分散在四套工具鏈，手改必定漏一處，桌面版、API、前端顯示的版本就對不起來。
 3. MUST 在新增帶版號的檔案時，同一個 PR 內把它加進 `version.mjs` 的 `TARGETS`。
@@ -50,7 +50,7 @@ metadata:
 
 **發佈（release 上打 tag）**
 
-10. MUST 先依 elf-team-rule 把 `origin/dev` 快轉到 `release`，並確認 `release` 指向的提交 CI 全綠（elf-team-rule `references/04-release-ci-check.md`）。
+10. MUST 先依 elf-team-rule 把 `origin/dev` 快轉到 `release`，並確認 `release` 指向的提交 CI 全綠（`workflow/elf-team-rule/references/04-release-ci-check.md`）。
 11. MUST 在 `release` 指向的提交上打 **annotated** tag，再只推這一個 tag：
     `git tag -a vX.Y.Z -m "<AppName> vX.Y.Z" origin/release` → `git push origin vX.Y.Z`。
     MUST NOT 用 lightweight tag（`git tag vX.Y.Z`）。為什麼：annotated tag 記錄誰、何時、為什麼發版，`git describe` 預設也只認 annotated tag。
@@ -69,13 +69,13 @@ metadata:
 18. 所有 job 的 checkout MUST 用 `ref: ${{ inputs.tag || github.ref }}`，tag 名稱 MUST 用 `${{ inputs.tag || github.ref_name }}`（兩種觸發共用）。
 19. 需要**必要** secret（例如 `TAURI_SIGNING_PRIVATE_KEY`）的 job MUST 在建置前先檢查 secret 非空，空的就 `exit 1`（範例見 elf-cicd-desktop 規則 13）；選用的 secret 依各 skill 規定，例如 Apple 憑證缺少時只發警告（elf-cicd-desktop 規則 14）。
     為什麼：空的 secret 常在建置十分鐘後才以看似格式錯誤的訊息失敗，fail fast 才看得出是沒設定。
-20. MUST `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；MUST NOT 改回 `@vN`、`@stable` 或分支名。為什麼：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+20. MUST `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；MUST NOT 改回 `@vN`、`@stable` 或分支名。為什麼：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ## 3. 標準範本
 
 | 檔案 | 範本 | 放到 |
 |------|------|------|
-| 版號改寫腳本 | [`templates/version.mjs`](templates/version.mjs) | `scripts/version.mjs`（替換 `<AppName>`、`<crate-name>`；沒有 Tauri 就刪那三個 target） |
+| 版號改寫腳本 | [`templates/version.mjs`](templates/version.mjs) | `<repo>/scripts/version.mjs`（替換 `<AppName>`、`<crate-name>`；沒有 Tauri 就刪那三個 target） |
 | release 檔頭與 verify job | 3.2 | `.github/workflows/release.yml`（job 內容見 elf-cicd-desktop / elf-cicd-docker） |
 
 根 `package.json` 需要的 scripts（已包含在 elf-cicd-frontend 的 `templates/package.root.json`）：
@@ -177,12 +177,12 @@ jobs:
 - MUST NOT 把 `verify` 的 checkout 改回淺 clone（拿掉 `fetch-depth: 0`）。
 - MUST NOT 改用 lightweight tag，或讓 workflow 用 `GITHUB_TOKEN` 推 tag。
 - MUST NOT 讓 bot 或 workflow 提交到 `dev`、`release`、`main`（包括「只是改版號」）。
-- MUST NOT 手改任何版號欄位而略過 `scripts/version.mjs`。
+- MUST NOT 手改任何版號欄位而略過 `<repo>/scripts/version.mjs`。
 - MUST NOT 拿掉必要 secret 的 fail-fast 檢查（選用 secret 依各 skill 規定，例如 Apple 憑證只發警告）。
 
 ## 5. 檢查清單
 
-- [ ] `scripts/version.mjs` 的 `TARGETS` 涵蓋 repo 內**所有**版號欄位，路徑正確
+- [ ] `<repo>/scripts/version.mjs` 的 `TARGETS` 涵蓋 repo 內**所有**版號欄位，路徑正確
 - [ ] 本機 `node scripts/version.mjs patch` 後 `git diff` 顯示每個版號檔都改到同一個值（驗完 `git checkout .` 還原）
 - [ ] API csproj 有 `<Version>` 欄位
 - [ ] 沒有 `.github/workflows/version.yml`，也沒有任何 workflow 會提交或推 tag

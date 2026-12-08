@@ -108,7 +108,7 @@ metadata:
 26. **MUST** 有桌面版的專案把 docker job 放進 `elf-cicd-desktop` 的同一個 `release.yml`；純網頁專案才用獨立的 [`templates/release-docker.yml`](templates/release-docker.yml)。
     WHY：一個 tag 只跑一個 workflow，共用同一個 `verify` job。
 27. **MUST** 有桌面版又有 docker job 時，保留 `.github/release-body.md`（`elf-cicd-desktop`）最後一行 GHCR 連結 `ghcr.io/<owner>/<repo>`（小寫）；沒有 docker job 就刪除該行。
-28. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與其 `references/simplification-evidence.md`。
+28. **MUST** `uses:` 一律釘 40 碼 commit SHA 並在行尾註解版本，SHA 與版本逐字取自 `stack/elf-stack` 3.5 節對照表；**MUST NOT** 改回 `@vN`、`@stable` 或分支名。WHY：見 elf-stack 規則 9 與 `stack/elf-stack/references/simplification-evidence.md`。
 
 ---
 
@@ -214,7 +214,7 @@ docker pull ghcr.io/<owner>/<repo>/web:latest
 - 映像 tag 是否保留 `v` 前綴（目前沿用 git tag，例 `v1.2.3`），或改為純 semver `1.2.3`。
 - postgres 18 volume 路徑改為 `/var/lib/postgresql` 依據官方映像變更說明，團隊尚未在實際專案驗證。
 - 各映像獨立 gha cache `scope` 是對參考專案的改良（參考專案未設定 scope），尚未在團隊 CI 實測命中率。
-- `node:<ver>-alpine`、`nginx`、`dotnet/sdk`、`dotnet/aspnet` 的 tag 在 registry 是否存在：查證紀錄見 `elf-stack` 的 `references/docker-images.md`（Multica E-117，elf-stack 映像與 Cargo 版本釘選單）。
+- `node:<ver>-alpine`、`nginx`、`dotnet/sdk`、`dotnet/aspnet` 的 tag 在 registry 是否存在：查證紀錄見 `stack/elf-stack/references/docker-images.md`（Multica E-117，elf-stack 映像與 Cargo 版本釘選單）。
 - 以 `workflow_dispatch` 重建舊 tag 時，docker job 仍會推 `latest`，等於把 `latest` 退回舊版（既有行為，elf-cicd-versioning 3.3 把重建列為正式操作後更容易遇到）。是否改為 `inputs.tag` 有值時不推 `latest`，待決定。
 - 正式環境部署方式（直接 compose、Kubernetes 或其他）與 secrets 注入方式尚未定義；本 skill 只涵蓋建置與推送。
 - 正式環境的應用程式帳號如何建立（`docker-entrypoint-initdb.d` 初始化腳本、部署管線，或 DBA 手動），以及 CodeFirst 在正式環境由哪個步驟以擁有者帳號執行（規則 19a、elf-postgresql 規則 28、elf-sqlsugar 規則 18a）。
