@@ -51,7 +51,7 @@
 | 問題 | 證據 | 規則 |
 | --- | --- | --- |
 | `HANDOFF.md` 路徑未隨改名更新 | 寫 `project/TypingTrainer.dc.html`、`README.md`；實際為 `prototype/`、`HANDOFF.md` | SKILL.md 規則 10 |
-| DS readme 引用的檔案缺漏 | readme 引用 `_ds/assets/icons/Icon.d.ts`、`guidelines/`、`ui_kits/`、`SKILL.md`；`_ds/` 內只有 `readme.md`、`styles.css`、`tokens/`、`components/data-display/fig-assets.css`、`_ds_bundle.js`、`_ds_manifest.json`、`_adherence.oxlintrc.json` | 規則 11 |
+| DS readme 引用的檔案缺漏 | readme 引用的圖示型別檔（位置 `_ds/assets/icons/Icon.d.ts`）與 `guidelines/`、`ui_kits/`、`SKILL.md`；`_ds/` 內只有 `readme.md`、`styles.css`、`tokens/`、`components/data-display/fig-assets.css`、`_ds_bundle.js`、`_ds_manifest.json`、`_adherence.oxlintrc.json` | 規則 11 |
 | 沒有 SPEC.md | 元素對照、狀態、待確認都在實作者腦中 | 規則 9、13–16 |
 | 範圍外項目沒有列出 | 深色主題（`chat1.md` 第 119 行）、AI 設定的額外項目（第 1253 行）未獲同意 | 規則 7 |
 

@@ -93,7 +93,7 @@ metadata:
    ```
 
 10. **MUST** `HANDOFF.md` 內的路徑與實際目錄一致。參考專案把 `project/` 改名為 `prototype/`、`README.md` 改名為 `HANDOFF.md`，但 `HANDOFF.md` 仍寫 `project/TypingTrainer.dc.html`——搬移時 **MUST** 同步改寫或在開頭加路徑對照。
-11. **MUST** 交接前確認 `_ds/readme.md` 引用的檔案都在。參考交接包的 readme 引用 `_ds/assets/icons/Icon.d.ts`、`guidelines/`、`ui_kits/`、`SKILL.md`，實際都**不在**包內——缺檔 **MUST** 補齊或在 SPEC.md「待確認」列出。
+11. **MUST** 交接前確認 `_ds/readme.md` 引用的檔案都在。參考交接包的 readme 引用的圖示型別檔（位置 `_ds/assets/icons/Icon.d.ts`）與 `guidelines/`、`ui_kits/`、`SKILL.md`，實際都**不在**包內——缺檔 **MUST** 補齊或在 SPEC.md「待確認」列出。
 12. **MUST** 交接包進版控後**唯讀**：之後的設計變更走新一輪對話 + 新的匯出，不在 repo 內手改原型 HTML。
 
 ### 2.4 AI 讀取與實作（MUST / MUST NOT）
