@@ -1,0 +1,6 @@
+$ node scripts/elf-approval.cjs verify --plan E-9602 --input /tmp/e-9602-plan.json
+驗證通過
+Plan：E-9602
+Spec：E-9601
+Linear 核准留言：9dc537c2-85f9-4f2c-bdc7-0f963607ae26
+exit code: 0
