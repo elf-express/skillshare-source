@@ -39,7 +39,7 @@ evals/<flattened-skill-name>/      pressure scenarios and their RED / GREEN reco
 ```
 
 A folder is a skill only if it contains `SKILL.md`; that is why `docs/`, `scripts/`, `agents/` and `evals/`
-need no entry in `.skillignore` (it only holds `skillshare`).
+need no entry in `.skillignore`. The only shared exclusion is `_openspec/test`, which contains upstream OpenSpec test fixtures.
 
 ### Nested paths auto-flatten on sync
 
