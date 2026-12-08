@@ -35,9 +35,10 @@ scripts/release-cleanup.{sh,ps1}   post-release cleanup by issue number, run by 
 scripts/elf-guard.*, elf-approval.cjs, make-hooks-yaml.cjs   superpowers phase Guard hooks and approval-credential builder (see docs/superpowers/guard.md)
 scripts/git-guard/                 git hook that blocks pushes to release / main / dev (see its README.md)
 docs/                              screenshots and docs/superpowers/ (Guard doc, state files) — not a skill
+evals/<flattened-skill-name>/      pressure scenarios and their RED / GREEN records per skill — not a skill (see Evals)
 ```
 
-A folder is a skill only if it contains `SKILL.md`; that is why `docs/`, `scripts/` and `agents/`
+A folder is a skill only if it contains `SKILL.md`; that is why `docs/`, `scripts/`, `agents/` and `evals/`
 need no entry in `.skillignore` (it only holds `skillshare`).
 
 ### Nested paths auto-flatten on sync
@@ -151,7 +152,10 @@ removing or renaming a skill folder, or changing `.skillignore`.
 ## Validation
 
 `bash scripts/validate.sh` is the closest thing this repo has to a test suite. It needs
-`python3`/`python`, and checks **every** `SKILL.md` — the tracked third-party ones
+`python3`/`python` and bash 4 or newer (it uses `mapfile`). macOS ships bash 3.2 as `/bin/bash`, where the
+script stops at `mapfile: command not found` without checking anything; run it there with a newer bash,
+e.g. `/opt/homebrew/bin/bash scripts/validate.sh` (tested 2026-12-09). `release-cleanup.sh` uses
+`declare -A`, which needs bash 4 as well. validate checks **every** `SKILL.md` — the tracked third-party ones
 included:
 
 - frontmatter exists and has `name` + `description`
@@ -163,6 +167,10 @@ included:
   point, outside any skill folder). `.gitignore` keeps them out of commits,
   but `skillshare sync` copies a skill folder whole, so a `dotnet restore` run inside a `templates/`
   folder would ship `obj/` to every target
+- every `uses:` line in an `elf-*` skill (`.md`, `.yml`, `.yaml`) pins a 40-character commit SHA with a
+  trailing `# <version>` comment, and that (action, SHA, version) is a row of the pin table in
+  `stack/elf-stack/SKILL.md`; an `owner/name@v1`-style tag reference anywhere in those files fails too.
+  A table row no file uses is only a warning
 - `skillshare sync --dry-run` and `skillshare audit --yes --no-tui --quiet` both succeed
   (skipped with a warning when the CLI is absent — a pass there is not proof)
 
@@ -190,6 +198,26 @@ and CI run none of them, so run the matching one yourself after touching one of 
 generated — never hand-edit them. After changing any embedded `.cjs`, run `node scripts/make-hooks-yaml.cjs`
 and commit whichever YAML it changed (`elf-search-guard.cjs` feeds only `elf-search-guard.hooks.yaml`; the
 other three feed `elf-guard.hooks.yaml`). `node scripts/make-hooks-yaml.cjs --check` exits 1 when they are out of sync.
+
+### Evals (run by hand, no runner)
+
+`evals/<flattened-skill-name>/<case>/` holds the pressure scenarios that `workflow/elf-linear-superpowers`
+step S4 requires for a ticket that adds or changes a skill: run the scenario before the change (RED) and
+again after it (GREEN). 25 cases cover 7 skills. A case is:
+
+- `case.yaml` — `name`, the `skills` under test (source paths) and `expected_outcome`; `context.scaffold_script`
+  names `place-files.sh` when the case has a `files/` fixture to copy into the working directory
+- `prompt.md` — the scenario prompt
+- `graders/NN-<name>.md` — one criterion each, with `type` / `focus` / `weight` frontmatter
+- `evidence/red.md`, `green.md` (and `red-v2.md` after a rerun) — date, model, the commit the skill tree was
+  taken from, and a pass/fail reason per grader
+
+Nothing in the repo executes these files, and neither `validate.sh` nor CI reads them. The evidence files
+record how each run was done: a fresh subagent per case against a `git archive` of the stated commit, and
+another fresh subagent to judge the graders. `description-check.md` at the skill level lists the phrasings
+that should and should not load the skill. `stack/elf-stack/references/simplification-evidence.md` cites
+evidence files by commit and path, so keep those paths stable. Fixture copies under `files/` (for example
+`files/tools/elf-approval.cjs`) are deliberately not the real scripts; do not sync them with `scripts/`.
 
 ### What validation does not cover
 
