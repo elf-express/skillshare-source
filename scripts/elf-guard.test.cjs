@@ -414,6 +414,35 @@ const cases = [
     assert.notStrictEqual(approval.hashDescription('見 <issue id="b" href="https://x/E-1">E-1</issue>\n'), base);
     assert.notStrictEqual(approval.hashDescription('見 <issue id="a" href="https://x/E-1">E-2</issue>\n'), base);
   }],
+  ['4.10 Markdown 連結網址只差 percent-encoding -> 雜湊相同（Linear 勾選時會重新編碼中文網址）', () => {
+    const base = approval.hashDescription('見 [E-1](https://x/issue/E-1/plan-中文-試行) 說明\n');
+    const variants = [
+      '見 [E-1](https://x/issue/E-1/plan-%E4%B8%AD%E6%96%87-%E8%A9%A6%E8%A1%8C) 說明\n',
+      '見 [E-1](https://x/issue/E-1/plan-%e4%b8%ad%e6%96%87-%e8%a9%a6%e8%a1%8c) 說明\n',
+      '見 [E-1](https://x/issue/E-1/plan-%E4%B8%AD%E6%96%87-試行) 說明\n',
+    ];
+    for (const text of variants) assert.strictEqual(approval.hashDescription(text), base, text);
+    const angle = approval.hashDescription('見 [E-1](<https://x/issue/E-1/中文>)\n');
+    assert.strictEqual(approval.hashDescription('見 [E-1](<https://x/issue/E-1/%E4%B8%AD%E6%96%87>)\n'), angle);
+  }],
+  ['4.11 Markdown 連結換了網址、文字，或編碼的是保留字元 -> 雜湊不同；壞掉的編碼原樣保留', () => {
+    const base = approval.hashDescription('見 [E-1](https://x/issue/E-1/中文)\n');
+    assert.notStrictEqual(approval.hashDescription('見 [E-1](https://x/issue/E-2/中文)\n'), base);
+    assert.notStrictEqual(approval.hashDescription('見 [E-1](https://x/issue/E-1/other-slug)\n'), base);
+    assert.notStrictEqual(approval.hashDescription('見 [E-2](https://x/issue/E-1/中文)\n'), base);
+    assert.notStrictEqual(
+      approval.hashDescription('見 [a](https://x/a%2Fb)\n'),
+      approval.hashDescription('見 [a](https://x/a/b)\n'),
+    );
+    assert.strictEqual(
+      approval.normalizeDescription('見 [a](https://x/%E4%B8%zz)\n'),
+      '見 [a](https://x/%E4%B8%zz)\n',
+    );
+    assert.notStrictEqual(
+      approval.hashDescription('說明 %E4%B8%AD%E6%96%87\n'),
+      approval.hashDescription('說明 中文\n'),
+    );
+  }],
   ['5.1 沒有留言 -> 不通過', () => {
     const r = approval.findApproval([]);
     assert.strictEqual(r.ok, false);
@@ -664,6 +693,22 @@ const cases = [
     assert.strictEqual(r.ok, false);
     assert.strictEqual(r.action, 'stop');
     assert.match(r.reason, /雜湊不符/);
+  }],
+  ['6.5a 驗證：核准後連結網址被重新編碼 -> 通過；修正前建立的舊雜湊憑證仍通過', () => {
+    const plain = PLAN_DESC + '見 [E-398](https://x/issue/E-398/plan-中文)\n';
+    const encoded = PLAN_DESC + '見 [E-398](https://x/issue/E-398/plan-%E4%B8%AD%E6%96%87)\n';
+    const dir = mkApprovalsDir();
+    approval.createCredential(planInput({ description: plain }), { plan: 'E-399', approvalsDir: dir });
+    assert.strictEqual(approval.verifyCredential(planInput({ description: encoded }), { plan: 'E-399', approvalsDir: dir }).ok, true);
+    // 舊版建立器對同一份（已編碼的）描述算出的雜湊：不解碼連結網址。
+    const file = path.join(dir, 'E-399.yaml');
+    const legacy = approval.legacyHashDescription(encoded);
+    assert.notStrictEqual(legacy, approval.hashDescription(encoded));
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/sha256:[0-9a-f]{64}/, legacy));
+    assert.strictEqual(approval.verifyCredential(planInput({ description: encoded }), { plan: 'E-399', approvalsDir: dir }).ok, true);
+    const r = approval.verifyCredential(planInput({ description: encoded + '多一行\n' }), { plan: 'E-399', approvalsDir: dir });
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(r.action, 'stop');
   }],
   ['6.6 驗證：撤回、留言消失 -> revoke；有 v2 核准 -> recreate', () => {
     const dir = mkApprovalsDir();
