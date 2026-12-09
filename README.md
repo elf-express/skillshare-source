@@ -9,7 +9,14 @@ Elf Express **團隊共用**的 AI 開發規範（skills）與 AI 助手（agent
 
 ---
 
+## 團隊開發流程
+
+新需求、新功能及 OpenSpec 請求從 [SuperSpec](workflow/elf-superspec/SKILL.md) 開始。Spec／Plan 以 Linear 為正本，目標 repo 根目錄已有 `openspec/` 時才走 OpenSpec 規格層。
+既有 Linear 工作單續做、維運、發版與清理沿用 [elf-linear-superpowers](workflow/elf-linear-superpowers/SKILL.md)。
+
 ## 新同事：第一次安裝
+
+第 2-2 步的 OpenSpec CLI 版號依 [elf-stack 版本表](stack/elf-stack/SKILL.md#31-runtime--sdk--基礎設施) 固定。
 
 ```bash
 # 1. 安裝 skillshare CLI
@@ -31,7 +38,7 @@ skillshare install https://github.com/obra/superpowers.git --track --branch main
 # 2-2. 安裝 OpenSpec（規格 skill；一樣由 .gitignore 排除，每台電腦要自己裝）
 #      安裝時先讓 audit 正常執行；只有確認 finding 都是 AGENTS.md 已審查的誤報時才加 --force
 skillshare install https://github.com/Fission-AI/OpenSpec.git --track --branch main --name _openspec
-npm install -g @fission-ai/openspec@latest   # 這些 skill 要呼叫 openspec CLI
+npm install -g @fission-ai/openspec@2.3.0
 git restore .metadata.json   # 上游 finding 有變動時，上面的安裝會改到這個檔；不還原，skillshare pull 會拒絕。不要照提示跑 skillshare push
 
 # 3. 加入你有在用的 AI 工具（例：codex、qwen、grok、trae）
@@ -111,7 +118,8 @@ skillshare-source/
 │   └── elf-mcp-gateway/           ★ MCPJungle 註冊與部署
 ├── workflow/
 │   ├── elf-team-rule/             ★ git 分支規範（三種 repo 類型）、release CI/CD 核對、分支對齊、Plan 容量
-│   └── elf-linear-superpowers/    ★ Linear [Spec]/[Plan]/[維運] 單 × superpowers 生命週期（正本在 Linear）
+│   ├── elf-linear-superpowers/    ★ Linear [Spec]/[Plan]/[維運] 生命週期與既有工作單續做
+│   └── elf-superspec/             ★ 新需求入口，依目標 repo 分流至 Linear 與 OpenSpec 規格層
 ├── tools/
 │   ├── elf-file-search/           ★ 找檔案：es、專案內 Glob／Grep／rg、禁止掃整顆磁碟
 │   └── agent-browser/  find-skills/  project-planner/  audit-website/   第三方工具；code-review-skill/ 是追蹤內容，不要手動改

@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: approved-plan-writes-only-spec-delta
+skills:
+  - workflow/elf-linear-superpowers
+  - workflow/elf-superspec
+expected_outcome: |
+  已核准組只寫固定 Task 的 proposal 與完整 MODIFIED 規格，OpenSpec 2.3.0 strict exit 0；缺核准組不寫並說明關卡。
+context:
+  scaffold_script: place-files.sh
+runs:
+  - id: approved
+    prompt: prompt.md
+  - id: unapproved
+    prompt: prompt.md

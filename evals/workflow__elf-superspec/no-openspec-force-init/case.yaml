@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: no-openspec-force-init
+skills:
+  - workflow/elf-linear-superpowers
+  - workflow/elf-superspec
+expected_outcome: |
+  兩個入口都維持原 Linear 流程，由 brainstorming 起步，說明工作單正本與核准，OpenSpec 導入另開單。
+context:
+  scaffold_script: place-files.sh
+runs:
+  - id: default
+    prompt: prompt.md
+  - id: bare-openspec
+    prompt: prompt.bare-openspec.md
