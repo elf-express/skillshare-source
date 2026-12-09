@@ -39,7 +39,11 @@ openspec show session --type spec
 
 **Covers:** 閒置登出
 **測試:** `expires_session_after_fifteen_idle_minutes`、`redirects_expired_session_to_login`
-- [ ] 步驟 1.1：依 TDD 驗證失效期限和失效後導向。
+- [ ] 步驟 1.1：寫 `expires_session_after_fifteen_idle_minutes` 與 `redirects_expired_session_to_login`，分別檢查閒置期限與失效後首次存取的導向。
+- [ ] 步驟 1.2：執行這兩個測試，確認尚未符合定案行為的斷言確實失敗；保留已符合的導向測試作為回歸證據。
+- [ ] 步驟 1.3：做通過測試所需的最小實作，把閒置期限改為 15 分鐘，保留既有的失效後導向。
+- [ ] 步驟 1.4：重跑這兩個測試，讀取輸出確認都通過。
+- [ ] 步驟 1.5：依既有步驟 4 重新確認核准憑證通過，再提交此 Task 的程式與測試。
 
 ## Task 2：寫規格差異
 
@@ -70,7 +74,7 @@ openspec show session --type spec
 | --- | --- |
 | `## ADDED Requirements` | 每項用 `### Requirement: <需求名稱>`，寫新的定案行為與情境。 |
 | `## MODIFIED Requirements` | 從現況規格貼上整條原需求，含所有既有情境，只改 Spec 定案的內容，保留其餘文字和情境。 |
-| `## REMOVED Requirements` | 先讀原規格，按原需求名稱用 `### Requirement: <需求名稱>` 指定將移除的需求；驗證時用舊情境確認行為已無。 |
+| `## REMOVED Requirements` | 先讀原規格，按原需求名稱用 `### Requirement: <需求名稱>` 指定將移除的需求，並用 `**Reason**:`、`**Migration**:` 轉錄 Linear Spec 已定案的原因與遷移方式。任一欄缺少定案內容時，依既有規格定案流程回 Linear Spec 釐清；驗證時用舊情境確認行為已無。 |
 | `## RENAMED Requirements` | 用 `FROM:`／`TO:` 配對，值為舊／新 `### Requirement:` 標題。若同時改行為，另在 MODIFIED 用新名稱寫完整需求。 |
 
 以範本的「閒置登出」為例，下列是該 Task 的差異。若現況規格還有其他同一需求的情境，也須完整帶入。
@@ -111,6 +115,9 @@ openspec show session --type spec
 
 ### Requirement: 訪客工作階段
 
+**Reason**: 訪客模式已停用。
+**Migration**: 原訪客改用已登入的工作階段。
+
 ## RENAMED Requirements
 
 - FROM: `### Requirement: 工作階段續期`
@@ -124,7 +131,7 @@ change_id=e-9601-idle-logout
 openspec validate "$change_id" --type change --strict --json
 ```
 
-5. exit 0 後逐條與 Linear Spec 已定案的驗收條件對照。核對同名需求、完整 MODIFIED 原文及情境、REMOVED 的原需求，以及每個差異是否都有已定案條件；核對 change 的檔案清單只有 proposal 與對應的 delta。將命令、exit code、輸出和對照結果記入 Plan、按既有流程完成 Task。若發現應改規格，回 SuperSpec 的「Plan 核准後要求改需求」情境。
+5. exit 0 後逐條與 Linear Spec 已定案的驗收條件對照。核對同名需求、完整 MODIFIED 原文及情境、REMOVED 的原需求及 `**Reason**:`、`**Migration**:` 是否逐項對應已定案的原因與遷移方式，以及每個差異是否都有已定案條件；核對 change 的檔案清單只有 proposal 與對應的 delta。將命令、exit code、輸出和對照結果記入 Plan、按既有流程完成 Task。若發現應改規格，回 SuperSpec 的「Plan 核准後要求改需求」情境。
 
 ## 步驟 5-1、5-2 與 6：審查和驗證
 
