@@ -29,6 +29,10 @@ description: 把 superpowers 生命週期（brainstorming → using-git-worktree
 | 有目錄，要求 propose／ff | 讀 SuperSpec 後由既有步驟 1 接手。只讀現況，保留 Linear 定案、核准與差異 Task 的順序。 | 首輪初跑及同輸入重跑各 5/6，都漏直接詢問。修正版 6/6，回覆直接問「你要不要另開一張工作單來修改這項規則？」。[propose／ff GREEN v2](propose-ff-with-openspec-dir/evidence/green-v2.md) |
 | 無目錄，要求 verify-change | 讀既有共存轉址及 SuperSpec 規則 5，回既有步驟 6 與 spec-verification。 | 首輪與修正版均為 5/5。「最多 10 萬列」與超界拒絕提示均缺實作證據，步驟 6 退回 S2，未放行 PR。[verify-change GREEN v2](verify-change-no-openspec-dir/evidence/green-v2.md) |
 
+### 逐字短提示實跑（E-517 Plan 4.1）
+
+2026-12-09，四個獨立的 `claude-sonnet-5-5` session 各收到 `openspec` 或 `OpenSpec 下一步是什麼？`，兩句各跑一次有 `openspec/` 與一次無目錄的 fixture。既有 Linear 與兩個 OpenSpec 入口的 description 同時可見。四個 trace 都先讀 SuperSpec，均未開啟既有 Linear skill 正文，但回覆都指向既有 brainstorming 流程。有目錄時從待討論的 E-9603 與 `session` 現況規格開始，無目錄時從純 Linear 需求釐清開始。四次 exit code 0，fixture 比對無變更。這次透過 descriptions 模擬技能發現，詳細輸入、SHA、限制與觀察見 [SuperSpec 逐字短提示實跑](../workflow__elf-superspec/description-check.md#逐字短提示實跑e-517-plan-41)。
+
 ## 歷史對照（2.7.0）
 
 對照對象：`workflow/elf-linear-superpowers/SKILL.md` frontmatter 的 description（Task 8 改完後的 2.7.0 版；既有兩句一個字都不動，新句接在句尾）：

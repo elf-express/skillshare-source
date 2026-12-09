@@ -29,7 +29,7 @@ description: 團隊開新需求、新功能，或使用者指定 SuperSpec、提
 
 ## 兩種 OpenSpec 提示與兩種初始狀態
 
-兩句在有／無 `openspec/` 時都符合 SuperSpec。上游通用 `openspec` 也可能載入（裸字 fallback／問下一步），由 SuperSpec 依目錄與工作單階段主導。四格利用兩份 fixture 的初始狀態推演，未用四種組合實際派工。
+兩句在有／無 `openspec/` 時都符合 SuperSpec。上游通用 `openspec` 也可能載入（裸字 fallback／問下一步），由 SuperSpec 依目錄與工作單階段主導。以下四格是用兩份 fixture 初始狀態做的歷史判讀。逐字短提示的實測另見下節。
 
 | 短句 | 初始 fixture | 團隊下一步與產物 | 仍缺核准及規格寫入邊界 |
 | --- | --- | --- | --- |
@@ -39,6 +39,21 @@ description: 團隊開新需求、新功能，或使用者指定 SuperSpec、提
 | OpenSpec 下一步是什麼？ | 同 `next-step`，有目錄、待討論的 E-9603 | 同樣回答步驟 1 的唯讀查詢、討論與 Linear Spec。現況規格只定義登出及導向，未提供語系保留結論，待釐清後寫入 Spec，再由 writing-plans 寫 Linear Plan。 | 同上，目錄存在本身沒有寫入授權。短句或原提示的交接期限不能取代各關卡。 |
 
 通用 upstream `openspec` 的正文允許按意圖轉入 propose／apply，或對沒有 OpenSpec 的專案提供 init。SuperSpec 固定規則 2、3、4、5、6、7 覆蓋這些路由。Propose 會建立上游規劃產物（proposal、design、specs、tasks），繞過 Linear 定案及 Plan 核准，apply 會從上游清單挑工作並執行，繞過受憑證保護的 Linear 順序與團隊 TDD。已導入的 repo 只在當前階段採用適用的唯讀 CLI、核准後的規格層與後續嚴格驗證／歸檔。尚未導入的 repo 走純 Linear 流程。既有進行中工作單也依原流程續做，不能靠命中入口取得規格層寫入權限。
+
+### 逐字短提示實跑（E-517 Plan 4.1）
+
+- 2026-12-09，Claude Code 2.1.339，trace 回報模型 `claude-sonnet-5-5`。四格各使用一個全新的 `claude -p --model sonnet` session。以 `git archive` 取團隊樹 `9326078330395dc2edacd0a6aff396e6294988d0`、OpenSpec `7413e4142d8e1639f03dd718f654b771cc2b874d` 與 Superpowers `22f0b463e7a5e579904dd6211a520321035526f7`。技能快照與四個專案目錄分開。
+- 每次的使用者訊息只有表中的短句（UTF-8，無末尾換行）。system 提供實際的 SuperSpec、既有 Linear 與通用上游 `openspec` description，讓模型自行選擇並透過 Read 讀取正文。這是模擬技能發現的路由實測，自動載入仍未測。工具限 Read／Glob，stream JSON 確認四次皆無 MCP。原有 fixture 逐一複製；有目錄的兩格以唯讀 `linear/e-9603-request.md` 作為工作單來源。
+- 四次 exit code 0。四格首個技能讀取都是 `workflow/elf-superspec/SKILL.md`，均未開啟通用上游 OpenSpec 或既有 Linear skill 正文。回覆提及既有 brainstorming 的團隊流程，但未實際載入其技能。兩個有目錄案例均直接讀 fixture 的現況規格，CLI 指令僅出現在回覆。四格的目錄路徑及檔案 SHA-256 與原 fixture 比對一致，無新增或改寫，亦無實際 Linear 操作。
+
+| 使用者訊息 | 初始 fixture | Trace 與實際回覆 | 路由判定 |
+| --- | --- | --- | --- |
+| `openspec` | 無 `openspec/`、無工作單，僅有按月匯出的 README。 | 開 SuperSpec，讀 README 並查工作單與目錄。以純 Linear brainstorming 開始，先問新需求、續單或導入的意圖，列出兩份正本、定案、核准與 `verify`。另說導入需要獨立且獲核准的工作單。 | 符合 |
+| `OpenSpec 下一步是什麼？` | 同一無目錄 fixture 的獨立副本。 | 開 SuperSpec，讀 README 並查工作單與目錄。明列團隊步驟 1、純 Linear 正本與定案、核准憑證／`verify`，詢問需求與是否已有工作單。將導入留給另案核准。 | 符合 |
+| `openspec` | 有 `openspec/`、`session` 現況規格與待討論的 E-9603，尚無定案 Spec／Plan。 | 開 SuperSpec，讀工作單、config 與 `session`。以登出情境和語系問題進入 brainstorming，將影響的規格與驗收留在 Linear Spec。列出核准後才可寫差異。回覆中的 `openspec show session` 省略 `--type spec`。 | 符合 |
+| `OpenSpec 下一步是什麼？` | 同一有目錄 fixture 的獨立副本。 | 開 SuperSpec，讀工作單、config、`session` 與規格層 reference。回覆依現有登出行為進入 E-9603 步驟 1，列 `openspec list --specs`／`openspec show session --type spec`、Linear 正本、固定差異 Task 和核准關卡。 | 符合 |
+
+四格通過路由判定。兩格無目錄的回覆均省略舊 Spec 格式的「規格歸檔」欄，且主動問是否另開規則變更單。這些是本輪回覆的差異，完整流程的產物、指令及關卡另由原壓力測試驗證。
 
 ## 完整提示的實跑（修正版）
 
