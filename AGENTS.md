@@ -15,6 +15,10 @@ and agents (AI helpers that apply those rules) — fanned out by the
   That is why every 禁止簡化 rule matters more than it looks.
 - Human-facing overview, directory tree and install steps: [README.md](README.md). Agents: [agents/README.md](agents/README.md).
 
+Start new requirements and features, including OpenSpec requests, with
+[SuperSpec](workflow/elf-superspec/SKILL.md). Resume existing Linear tickets and handle
+maintenance, releases and cleanup with [elf-linear-superpowers](workflow/elf-linear-superpowers/SKILL.md).
+
 ## Layout (short)
 
 ```
@@ -70,8 +74,12 @@ read upstream `RELEASE-NOTES.md`; if a behavior changed, open a Linear ticket to
 `workflow/elf-linear-superpowers` and the Linear templates in line.
 
 `_openspec` follows the same rule and also tracks `main` (E-94, decided 2026-11-06). Read upstream
-`CHANGELOG.md` before updating it. Only `skills/` reaches the targets: 12 `_openspec__skills__openspec-*`
-skills. skillshare does not discover upstream's own `.agents/skills/`.
+`CHANGELOG.md` before updating it. In the same PR, check the OpenSpec CLI pin in
+[elf-stack](stack/elf-stack/SKILL.md#31-runtime--sdk--基礎設施) against upstream's `package.json`
+and verify the [README install command](README.md#新同事第一次安裝) matches the pin.
+Only `skills/` reaches the targets: 13 skills, comprising 12 `_openspec__skills__openspec-*`
+skills and the general entry point `_openspec__skills__openspec`.
+skillshare does not discover upstream's own `.agents/skills/`.
 
 Installing it is blocked without `--force`: the install-time audit scans the whole repo and reports 51
 CRITICAL findings, none under `skills/`. All 51 were read and are false positives (`root:` / `override:`
@@ -81,7 +89,7 @@ still block. When `skillshare update _openspec` is blocked, read the new finding
 if it is another false positive; `update --force` also discards local changes in `_openspec/`.
 
 This replaces the per-repo `openspec init` install in Linear E-373. Rules for using these skills next to
-superpowers: `workflow/elf-linear-superpowers/references/openspec-coexistence.md`.
+superpowers: `workflow/elf-superspec/`.
 
 `frontend/vue/shadcn-vue/` was a hand copy of `noartem/skills@249519a` from 2026-05 until E-253 reinstalled
 it as a tracked subdir. Other third-party folders may still be hand copies — check `.metadata.json`
@@ -178,8 +186,8 @@ CI (`.github/workflows/validate.yml`) runs the same script on every push to `dev
 `hotfix/**` and on every PR, so the commit a release fast-forwards to has a check run (elf-team-rule
 rule 28). It installs skillshare at `SKILLSHARE_VERSION` (keep it at the team's version; the checksum is
 read from that release's `checksums.txt`) and points it at the checkout, so the sync/audit checks really
-run there. CI has no `_superpowers/` or `_openspec/` checkout and reports 48 folders; that is expected.
-That 48 is validate's count as well. CI has no `.skillignore.local`, so the per-machine exclusions in the
+run there. CI has no `_superpowers/` or `_openspec/` checkout and reports 49 folders; that is expected.
+That 49 is validate's count as well. CI has no `.skillignore.local`, so the per-machine exclusions in the
 caveats below never apply there.
 
 ### Script tests (not run by CI)

@@ -7,7 +7,7 @@ description: |
   與 crate／Tauri plugin 版本、MSRV 或版本升級要誰核准、CI 的 setup-* 或任何 `uses:` 行、審查 Dependabot PR、
   審查 PR 時比對既有專案與團隊版本的差距、使用者要求「用最新版」、例外登記，或需要回答「團隊用哪一版」時觸發。
 metadata:
-  version: 2.0.0
+  version: 2.1.0
   owner: Elf Express
 ---
 
@@ -74,6 +74,7 @@ range 寫法：npm range 除註明外一律用 caret（`^`）；NuGet 套件、`
 | SqlSugarCore | 5.1.4.221 | **5.1.4.221** | `Directory.Packages.props` `<PackageVersion Include="SqlSugarCore" Version="5.1.4.221" />` | 確切 minor 待確認（第 8 節）；見 elf-sqlsugar |
 | Npgsql | 由 SqlSugarCore 5.1.4.221 間接帶入 5.0.18 | **間接 5.0.18** | 不直接引用；`Directory.Packages.props` 不寫 Npgsql | 方向是 10.0.3。SqlSugarCore 5.1.4.221 的 `PostgreSQLProvider` 預設開啟 `Npgsql.EnableLegacyTimestampBehavior`（`StaticConfig.AppContext_ConvertInfinityDateTime = true` 時不開），Npgsql 10.0.3 仍讀這個開關，但還沒在團隊專案實跑；由 Multica E-47（Npgsql 10.0.3 `timestamptz` 驗證）驗過才改成顯式引用。新 repo 用間接 5.0.18 就是本表值，不算例外。見 elf-postgresql 的時間欄位說明 |
 | Rust | stable | **stable ＋ `rust-toolchain.toml`** | `rust-toolchain.toml`（`channel = "stable"`、`components = ["rustfmt", "clippy"]`）；`Cargo.toml` `rust-version = "1.90"`（MSRV，依 `tauri`／`tauri-build` 在 crates.io 宣告的 `rust_version`；升 MSRV 比照 minor，見第 6 節）、`edition = "2021"`；CI `dtolnay/rust-toolchain`（SHA 見 3.5） | 新 repo 附 toolchain 檔（v1 對此待確認）。參考專案無 `rust-toolchain.toml` |
+| OpenSpec CLI | 表未列 | **2.3.0** | npm 套件 `@fission-ai/openspec`，釘完整版本 | 依 `_openspec/package.json` 版號，並核對 npm 已發布。供 SuperSpec 的 OpenSpec 規格層使用 |
 
 **容器映像**（`docker/*.Dockerfile` 的 `FROM`；查證紀錄見 `references/docker-images.md`；規則 7）
 

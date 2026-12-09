@@ -2,6 +2,15 @@
 
 本頁用於目標 repo 根目錄已有 `openspec/`，且工作單採用 [SuperSpec](../SKILL.md) 新流程時。使用預設 `spec-driven` schema；下列流程直接讀寫規格，無需使用上游的工作流指令來產生產物。
 
+## 安裝 OpenSpec CLI
+
+從 `stack/elf-stack/SKILL.md`（`stack__elf-stack`）第 3.1 節版本表取 OpenSpec CLI 的完整版本。把下列安裝指令中的 `<elf-stack 版本>` 換成該值，並確認輸出的版本與表列相符。
+
+```sh
+npm install -g @fission-ai/openspec@<elf-stack 版本>
+openspec --version
+```
+
 ## 步驟 1：讀現況，寫 Linear Spec
 
 brainstorming 開始先從 repo 根目錄讀規格。第二個指令的 `session` 換成清單列出的相關 capability，讀完整需求與情境。
