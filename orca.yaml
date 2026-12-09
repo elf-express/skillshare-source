@@ -1,0 +1,25 @@
+# Orca project defaults for this repo.
+# Operating notes, prerequisites and what is still unverified: scripts/orca-vm/README.md
+
+scripts:
+  # Runs in every new worktree. It only checks tools and writes a per-worktree
+  # skillshare config inside that worktree's git dir; it never syncs anything.
+  setup: |
+    bash scripts/orca-setup.sh
+
+environmentRecipes:
+  - id: vercel-sandbox
+    name: Vercel Sandbox
+    create: ./scripts/orca-vm/vercel-create.sh
+    suspend: ./scripts/orca-vm/vercel-suspend.sh
+    resume: ./scripts/orca-vm/vercel-resume.sh
+    destroy: ./scripts/orca-vm/vercel-destroy.sh
+    timeoutSeconds:
+      create: 900
+      suspend: 120
+      resume: 300
+      destroy: 180
+    # Only these reach the lifecycle scripts (PATH, HOME and the ORCA_* recipe
+    # variables are always kept). Nothing here is a value: tokens stay in the
+    # caller's environment or in the gh / vercel CLI logins.
+    passEnv: [GH_TOKEN, GITHUB_TOKEN, 'VERCEL_*', 'ORCA_VERCEL_*', XDG_CONFIG_HOME]

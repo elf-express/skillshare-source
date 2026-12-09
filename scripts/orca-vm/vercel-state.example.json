@@ -1,0 +1,15 @@
+{
+  "baseName": "orca-skillshare-base",
+  "snapshotId": "",
+  "authSourceSnapshotId": "",
+  "scope": "",
+  "project": "",
+  "region": "",
+  "vcpus": "",
+  "timeout": "30m",
+  "snapshotExpiration": "30d",
+  "port": 7331,
+  "repoUrl": "https://github.com/elf-express/skillshare-source.git",
+  "repoRef": "dev",
+  "projectRoot": "/vercel/sandbox/skillshare-source"
+}
