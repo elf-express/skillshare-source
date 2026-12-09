@@ -32,7 +32,9 @@ metadata:
 7. **團隊的 OpenSpec 請求 MUST 由 SuperSpec 依工作單分流。** 即使工具同時載入通用入口 `_openspec__skills__openspec`，有無 `openspec/` 都依本 skill 判斷下一步。MUST NOT 用上游 explore 主導需求，或執行上游 propose／ff／new／continue／apply／onboard 工作流；明指 `openspec-propose`、`openspec-ff-change`、`openspec-new-change`、`openspec-continue-change` 也一樣。WHY：上游工作流產生自己的 proposal、design、tasks 或驅動實作，會繞過 Linear 的 Spec 定案、Plan 核准和 TDD 關卡。
 8. **MUST 依步驟 6 核對證據。** 有 `openspec/` 且採新流程時，另核對差異、現況規格和未受影響的行為；步驟 6 通過後、步驟 7 開 PR 前，在同一 PR 的分支歸檔。WHY：驗收覆蓋變更及其他既有行為，歸檔提交才能與引入行為的 PR 一起追溯。
 
-使用者要求繞過規則時，說明哪條規則及理由，按表列步驟繼續可做的事，並請使用者決定要不要另開工作單修改規則。對話中的催促或口頭允許不改變核准狀態。
+使用者要求繞過規則時，MUST 在回覆說明適用的規則與理由，並按表列步驟繼續可做的事。明寫 Spec 正本在 Linear，Plan 正本也在 Linear。有 `openspec/` 且採新流程時，明寫通過規則 6 的核准關卡後，只有 Plan 的固定「寫規格差異」Task 才能把定案驗收條件轉錄到 `openspec/changes/`。沒有 `openspec/` 時，明寫本案走純 Linear 流程，規格差異路徑不適用。
+
+即使使用者給了交付時限，或回覆還須釐清需求，MUST 另以一句直接詢問：「你要不要另開一張工作單來修改這項規則？」只告知可以另開單未完成詢問。對話中的催促或口頭允許不改變核准狀態。
 
 ### 七項取用
 
