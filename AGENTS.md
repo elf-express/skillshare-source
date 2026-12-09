@@ -38,6 +38,9 @@ scripts/release-ff.{sh,ps1}        release: fast-forward dev → release → mai
 scripts/release-cleanup.{sh,ps1}   post-release cleanup by issue number, run by the cleanup implementer
 scripts/elf-guard.*, elf-approval.cjs, make-hooks-yaml.cjs   superpowers phase Guard hooks and approval-credential builder (see docs/superpowers/guard.md)
 scripts/git-guard/                 git hook that blocks pushes to release / main / dev (see its README.md)
+orca.yaml                          Orca project defaults: worktree setup script and the Vercel Sandbox per-workspace environment recipe
+scripts/orca-setup.sh              Orca worktree setup: checks tools and writes a per-worktree skillshare config in the git dir
+scripts/orca-vm/                   lifecycle scripts for that recipe, run by Orca on the user's machine (see its README.md)
 docs/                              screenshots and docs/superpowers/ (Guard doc, state files) — not a skill
 evals/<flattened-skill-name>/      pressure scenarios and their RED / GREEN records per skill — not a skill (see Evals)
 ```
