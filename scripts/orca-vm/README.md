@@ -1,8 +1,6 @@
 # orca-vm：Orca per-workspace 環境（Vercel Sandbox／SSH host）
 
-讓 Orca 為每個 workspace 開一台用完即丟的 Vercel Sandbox：裡面有這個 repo、Orca headless server、`git`、`gh`、`skillshare`、Claude Code CLI。Recipe 定義在 repo 根目錄的 `orca.yaml`（`environmentRecipes` 的 `vercel-sandbox`），由 Orca 在使用者電腦上執行這裡的腳本。
-
-連線方式是 Orca-server 模式：`create` 在 sandbox 裡啟動 `orca-ide serve`，把配對資訊（`pairingCode`）印給 Orca。
+讓 Orca 的 workspace 跑在遠端機器上。Recipe 定義在 repo 根目錄的 `orca.yaml`（`environmentRecipes`），由 Orca 在使用者電腦上執行這裡的腳本。
 
 `orca.yaml` 有兩個 recipe，互不影響，建立 workspace 時在「Run on」擇一：
 
@@ -11,28 +9,26 @@
 | `vercel-sandbox` | 每個 workspace 一台用完即丟的 Vercel Sandbox | Orca-server（`pairingCode`） | 本文件「SSH host」一節以前的全部內容 |
 | `ssh-host` | 你自己網路上既有的一台機器（例如同網段的 VM），所有 workspace 共用 | SSH（Orca 自己連進去） | 最後的「[SSH host](#ssh-host)」一節 |
 
-## 目前狀態（2026-12-10）
+`vercel-sandbox` 的 sandbox 裡有這個 repo、Orca headless server、`git`、`gh`、`skillshare`、Claude Code CLI；`create` 在 sandbox 裡啟動 `orca-ide serve`，把配對資訊（`pairingCode`）印給 Orca。
+
+## 目前狀態（2026-12-11）
 
 | 項目 | 狀態 |
 | -- | -- |
 | `orca vm recipe doctor vercel-sandbox`（靜態檢查） | 通過，無 warn |
-| `remote/` 三支腳本 | 在本機 `amazonlinux:2023` 容器（arm64）實跑通過，含真的 `orca-ide serve` 印出 recipe JSON |
-| `orca vm env doctor --run-setup`（在上述容器內） | 除 `agent.claude` 為 warn（尚未登入）外全部通過 |
-| `create`／`suspend`／`resume`／`destroy`、base snapshot | 只用假的 `vercel` 指令接到上述容器測過流程與參數 |
+| `remote/` 三支腳本的 dnf 路徑 | 2026-12-10 在本機 `amazonlinux:2023` 容器（arm64）實跑通過；之後 `base-install.sh` 加了 apt 分支，dnf 分支沒有重跑 |
 | base 快照（`vercel-base-snapshot.sh`） | 2026-12-10 在真的 Vercel Sandbox（Ubuntu 26.04、x64）建成；建置用的 sandbox 已自動移除 |
 | 登入快照（`vercel-base-auth.sh`） | 2026-12-10 由使用者在終端機完成 |
-| `create`／`suspend`／`resume`／`destroy` | 在真的 Vercel Sandbox 逐一實跑通過：resume 後檔案還在、server 重新啟動、配對碼更新、Claude 仍是登入狀態；destroy 重跑一次視為已刪除 |
+| `create`／`suspend`／`resume`／`destroy` | 在真的 Vercel Sandbox 逐一實跑通過：resume 後檔案還在、server 重新啟動、配對碼更新、Claude 仍是登入狀態；destroy 重跑一次視為已刪除；模擬「sandbox 已刪、快照沒刪」後重跑 destroy，會把剩下的快照刪掉（2026-12-11） |
 | `orca-ide vm env doctor --run-setup`（真的 sandbox 內） | exit 0；7 項 pass，`agent.codex` 為 warn（映像內建 Codex，本 recipe 不使用，未登入屬預期） |
 | `orca vm recipe doctor vercel-sandbox --provision` | 2026-12-10 通過：9 項全 pass，結束後沒有殘留的 sandbox |
 | 用 Orca 畫面實際建立 workspace 並在裡面跑 agent | **尚未執行** |
-
-所以下面「待確認」的項目在第一次真的建立快照與 `--provision` 時要逐項核對。
 
 ## 先決條件（使用者自己準備）
 
 1. Vercel 帳號，方案允許 Sandbox。記下方案上限：Hobby 的 sandbox 單次最長 45 分鐘。
 2. 安裝並登入 Vercel CLI：`npm i -g vercel`，再 `vercel login`（腳本以 68.9.0 的 `vercel sandbox --help` 為準）。
-3. 決定 scope（team）與 project，兩者都必填（CLI 不會自己推斷）；region、vCPU 不指定時用 Vercel 的預設。
+3. 決定 scope（team）與 project。第一次建 base 快照時兩者都要用環境變數給：實測 CLI 在沒有連結 project 的目錄裡不會自己推斷，會直接報錯。腳本本身不檢查這兩項，空白時原樣交給 CLI。region、vCPU 不指定時用 Vercel 的預設。
 4. Git token：腳本依序讀 `GH_TOKEN`、`GITHUB_TOKEN`，都沒有時用 `gh auth token`。
 5. Claude 帳號（訂閱或 Console）。
 6. 本機有 `node`、`git`、`bash`（腳本相容 macOS 內建的 bash 3.2）。
@@ -88,7 +84,7 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 | -- | -- | -- |
 | `snapshotId` | `ORCA_VERCEL_SNAPSHOT_ID` | 無；由兩支快照腳本寫入 |
 | `authSourceSnapshotId` | — | 無；登入快照腳本寫入，`create` 靠它判斷映像已登入 |
-| `scope`／`project` | `ORCA_VERCEL_SCOPE`／`ORCA_VERCEL_PROJECT` | 空白＝交給 Vercel CLI 自己的預設 |
+| `scope`／`project` | `ORCA_VERCEL_SCOPE`／`ORCA_VERCEL_PROJECT` | 無；空白時不帶 `--scope`／`--project`，實測 CLI 會報錯而不是用預設 |
 | `region`／`vcpus` | `ORCA_VERCEL_REGION`／`ORCA_VERCEL_VCPUS` | 空白＝Vercel 預設 |
 | `timeout` | `ORCA_VERCEL_TIMEOUT` | `30m`（Hobby 上限 45 分鐘，Pro／Enterprise 上限 24 小時） |
 | `snapshotExpiration` | `ORCA_VERCEL_SNAPSHOT_EXPIRATION` | `30d` |
@@ -121,8 +117,8 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 - `vercel sandbox` 不會自己推斷 scope／project，兩者都要給（第一次用環境變數，之後從 state 讀回）。
 - `vercel sandbox domain` 印出一行 `https://sb-….vercel.run`；`list --all --name-prefix` 找得到已停止的 sandbox。
 - 對已停止的 sandbox 執行 `exec` 會開新 session，檔案系統還原；`exec` 結束後背景的 Orca server 繼續存活。
-- sandbox 的 session 每停止一次（`suspend`、timeout）就產生一份約 1.3 GiB 的快照。刪除 sandbox 不會刪掉它們，`remove --delete-orphan-snapshots` 實測也沒刪；所以 `destroy` 會先列出該 sandbox 自己的快照，刪除 sandbox 後逐一刪掉，state 裡的兩層映像快照永遠不刪。
-- `create` 用 `--keep-last-snapshots 1` 建立 sandbox：同一個 workspace 停止多次，也只保留最新一份快照，舊的在新快照產生時立即被淘汰。實測兩次 suspend／resume 後只剩一份，檔案內容與 Claude 登入都還在。被淘汰的快照仍會以 `deleted` 狀態出現在 `snapshots list`，`destroy` 會略過它們（再刪一次會報錯）。
+- sandbox 的 session 每停止一次（`suspend`、timeout）就產生一份約 1.3 GiB 的快照。刪除 sandbox 不會刪掉它們，`remove --delete-orphan-snapshots` 實測也沒刪；所以 `destroy` 會先列出該 sandbox 自己的快照，把 id 記到 state 檔旁的 `pending-snapshot-deletes/<sandbox 名稱>`，刪除 sandbox 後逐一刪掉；全部刪完才移除那個檔案。中途失敗時重跑 `destroy` 會從這個檔案接著刪。state 裡的兩層映像快照不刪；state 檔存在但不是合法 JSON 時，每支腳本一開始就中止，不做任何事。
+- `create` 用 `--keep-last-snapshots 1` 建立 sandbox：同一個 workspace 停止多次，也只保留最新一份快照，舊的在新快照產生時立即被淘汰。實測兩次 suspend／resume 後只剩一份，檔案內容與 Claude 登入都還在。被淘汰的快照仍會以 `deleted` 狀態出現在 `snapshots list`，`destroy` 會略過它們（再刪一次會報錯）。兩層映像快照不受這個設定影響：兩次 suspend 之後，仍能用同一個 `snapshotId` 建立新的 sandbox。
 - 快照的 30 天期限從「最後一次使用」起算，每次用它建立 sandbox 都會重新計時（[Vercel 文件](https://vercel.com/docs/sandbox/pricing)）；單一 session 上限 Hobby 45 分鐘、Pro／Enterprise 24 小時，`timeout` 是運行時間上限，不是閒置時間。
 
 ## 待確認（第一次實機執行時核對）
@@ -152,7 +148,7 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 
 與 `vercel-sandbox` 不同的地方：
 
-- **機器是共用的。** 每個 workspace 是同一台機器上的一個 worktree，不是一台新機器。Recipe 不建立、也不刪除機器，所以 `orca.yaml` 寫 `destroy: none`，沒有 `suspend`／`resume`。
+- **機器是共用的。** 每個 workspace 拿到的是同一台機器、同一個 `projectRoot`，不是一台新機器。腳本自己不建立 worktree；Orca 連上後怎麼為各個 workspace 安排 worktree 還沒實測（見本節「待確認」）。Recipe 不建立、也不刪除機器，所以 `orca.yaml` 寫 `destroy: none`，沒有 `suspend`／`resume`。
 - **機器上不跑 Orca server。** `ssh-create.sh` 只確認 repo 在機器上，然後把 SSH 連線資訊印給 Orca，由 Orca 自己用 SSH 連進去。沒有 `pairingCode`，也不用對外開 port。
 - **不傳任何憑證。** 機器上的 git 用機器自己設定好的憑證，腳本不會把電腦上的 token 帶過去。
 
@@ -162,7 +158,7 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 | -- | -- |
 | `orca vm recipe doctor ssh-host`（靜態檢查） | 通過；`recipe.destroy` 是 warn（`destroy: none`，共用機器不刪除，屬預期） |
 | `orca vm recipe doctor ssh-host --provision` | 對本機 `amazonlinux:2023` 容器（跑 `sshd`）通過，回傳的 `connection` 被 Orca 接受；`recipe.destroy.run` 是 warn（同上） |
-| `ssh-create.sh` | 以 macOS 內建 bash 3.2 對同一個容器實跑：第一次 clone、重跑、有未提交變更時不動、host key 未知時拒絕連線、設定缺漏時中止 |
+| `ssh-create.sh` | 以 macOS 內建 bash 3.2 實跑。對容器：第一次 clone、host key 未知時拒絕連線、設定缺漏時中止。對真的 VM（2026-12-11）：乾淨且落後時快轉、有未推送的本地 commit 時不動、停在別的分支時不動、有未提交變更時不動 |
 | 真的 VM（Ubuntu 26.04、x86_64，同網段） | 2026-12-11：`--provision` exit 0（5 pass、2 個 `destroy` warn）；VM 上 `orca-ide vm env doctor --run-setup` exit 0，6 項全 pass（含 `agent.claude` 已登入、fetch、push dry run、setup） |
 | 用 Orca 畫面建立 workspace 並在裡面跑 agent | **尚未執行** |
 
@@ -215,14 +211,15 @@ SSH 模式下機器上沒有 Orca 的指令。第 3 步要用的 `orca-ide` 來�
 
 1. 用 `BatchMode=yes`（不會停下來問密碼）連進機器。
 2. `projectRoot` 不存在就 clone；存在但不是 git checkout 且非空就中止，不動它。
-3. checkout 乾淨時更新到 `repoRef` 最新；**有未提交變更時完全不動**，因為機器是共用的。
+3. 既有的 checkout 只做快轉（`git merge --ff-only`），而且只在它乾淨、目前分支就是 `repoRef` 時才做。有未提交變更、停在別的分支或 detached HEAD、本地有 origin 沒有的 commit，這幾種情況都**完全不動**，只在 stderr 說明原因，`create` 仍然成功。機器是共用的，腳本不重設、不切換別人的工作。
 4. 機器上缺 `node`、`python3`、`gh`、`skillshare`、`claude` 時只在 stderr 警告；缺 `git` 則中止。
 5. stdout 只印一個 JSON：`connection.type` 為 `ssh` 的連線資訊。
 
 ### 待確認（第一次接上真的 VM 時核對）
 
 - Orca 透過 SSH 建立 workspace（worktree）、休眠、喚醒、刪除的實際行為。`--provision` 只驗證腳本印出的內容。
-- 多個 workspace 同時使用同一台機器時的資源與互相影響。
+- 多個 workspace 同時使用同一台機器時的資源與互相影響。兩個 workspace 同時建立時，兩次 `ssh-create.sh` 會在同一個 checkout 上同時 `git fetch`，可能撞到 git 的 lock 而讓其中一次失敗；沒有加鎖，重試即可。
+- 遠端指令假設登入 shell 接受 `VAR=值 指令` 的寫法（bash、zsh、dash、fish 3.1 以上）；只在 bash 上實測過。
 - `jumpHost`、`proxyCommand` 兩條路徑只驗過「同時設定會中止」，沒有實際經過跳板連線。
 - Windows：未測試。
 

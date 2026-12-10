@@ -92,6 +92,14 @@ merge_state() {
 # load_config: resolve every non-secret setting. Nothing is invented for scope
 # or project: when they are empty the Vercel CLI uses its own linked defaults.
 load_config() {
+  # A state file that exists but does not parse must stop everything here, at
+  # the top level. Inside $(...) bash 3.2 drops `set -e`, so a failing
+  # json_value would otherwise read as "no value" and, in destroy, empty the
+  # list of image snapshots that must never be deleted.
+  if [ -f "$state_file" ]; then
+    node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$state_file" 2>/dev/null ||
+      die "state file is not valid JSON: $state_file (fix or remove it; nothing was changed)"
+  fi
   base_name="$(cfg ORCA_VERCEL_BASE_NAME baseName orca-skillshare-base)"
   snapshot_id="$(cfg ORCA_VERCEL_SNAPSHOT_ID snapshotId)"
   scope="$(cfg ORCA_VERCEL_SCOPE scope)"
@@ -167,12 +175,13 @@ sandbox_exists() {
   printf '%s\n' "$listing" | grep -Eq "(^|[^A-Za-z0-9-])$1([^A-Za-z0-9-]|\$)"
 }
 
-# sandbox_own_snapshots <name>: ids of the snapshots that belong to this
-# sandbox (one is taken every time its session stops), one per line. Removing a
-# sandbox leaves them behind, each billed for storage until it expires, and
-# `remove --delete-orphan-snapshots` did not delete them when tested on
-# 2026-12-10 (CLI 68.9.0). The image snapshots recorded in state are never
-# returned, whatever the listing says.
+# sandbox_own_snapshots <name> [extra-id-to-keep]: ids of the snapshots that
+# belong to this sandbox (one is taken every time its session stops), one per
+# line. Removing a sandbox leaves them behind, each billed for storage until it
+# expires, and `remove --delete-orphan-snapshots` did not delete them when
+# tested on 2026-12-10 (CLI 68.9.0). The image snapshots recorded in state are
+# filtered out even if the listing were to include them; load_config has
+# already refused a state file that cannot be read.
 sandbox_own_snapshots() {
   local listing keep_a keep_b keep_c id
   listing="$(vsb snapshots list --name "$1" --limit 50 2>&1)" || {
@@ -189,6 +198,38 @@ sandbox_own_snapshots() {
     [ "$id" != "$keep_a" ] && [ "$id" != "$keep_b" ] && [ "$id" != "$keep_c" ] && [ "$id" != "$snapshot_id" ] || continue
     printf '%s\n' "$id"
   done
+}
+
+# Snapshot ids still to delete for a sandbox that is being destroyed, kept on
+# disk next to the state file. Once the sandbox is removed its snapshots can
+# only be found by id, so a destroy that removed the sandbox and then failed
+# must be able to finish the job when Orca runs it again.
+pending_snapshots_file() {
+  printf '%s/pending-snapshot-deletes/%s' "$(dirname "$state_file")" "$1"
+}
+
+# delete_pending_snapshots <name>: delete every id in the pending file, one by
+# one, and drop the ids that are gone. Returns 1 while any id is left.
+delete_pending_snapshots() {
+  local file id out left=""
+  file="$(pending_snapshots_file "$1")"
+  [ -f "$file" ] || return 0
+  while read -r id; do
+    case "$id" in snap_*) ;; *) continue ;; esac
+    if out="$(vsb snapshots delete "$id" 2>&1)"; then
+      log "deleted snapshot $id"
+    elif printf '%s' "$out" | grep -Eqi 'status "deleted"|not[ _]found|does not exist'; then
+      log "snapshot $id was already gone"
+    else
+      log "$out"
+      left="$left $id"
+    fi
+  done <"$file"
+  if [ -n "$left" ]; then
+    printf '%s\n' $left >"$file"
+    return 1
+  fi
+  rm -f "$file"
 }
 
 # remote_run <sandbox> <script> <timeout> [--env K=V ...]

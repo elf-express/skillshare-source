@@ -23,16 +23,22 @@ created_from="$(node -e '
   process.stdout.write(String(payload.recipeResult?.userData?.snapshotId ?? ""));
 ' "$payload")"
 
+pending_file="$(pending_snapshots_file "$resource_id")"
+
 if sandbox_exists "$resource_id"; then
-  # Collected before the removal: afterwards they can no longer be listed by name.
-  own_snapshots="$(sandbox_own_snapshots "$resource_id" "$created_from")"
-  vsb remove "$resource_id" >&2
+  # The ids are written to disk before the sandbox goes: once it is removed
+  # they can only be found by id. A destroy that fails after this point is
+  # finished by the next run, which takes the branch below.
+  own_snapshots="$(sandbox_own_snapshots "$resource_id" "$created_from")" ||
+    die "could not work out which snapshots belong to $resource_id; nothing was removed"
   if [ -n "$own_snapshots" ]; then
-    log "deleting the snapshots $resource_id left behind:" $own_snapshots
-    # shellcheck disable=SC2086 # one argument per snapshot id is intended
-    vsb snapshots delete $own_snapshots >&2 ||
-      die "sandbox removed, but its snapshots were not; delete them by hand: vercel sandbox snapshots delete $(printf '%s ' $own_snapshots)"
+    mkdir -p "$(dirname "$pending_file")"
+    printf '%s\n' "$own_snapshots" >>"$pending_file"
   fi
+  vsb remove "$resource_id" >&2
 else
   log "sandbox $resource_id does not exist; nothing to remove"
 fi
+
+delete_pending_snapshots "$resource_id" ||
+  die "sandbox $resource_id is gone, but some of its snapshots are not; run destroy again, or delete them by hand: vercel sandbox snapshots delete $(tr '\n' ' ' <"$pending_file")"
