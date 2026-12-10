@@ -182,7 +182,10 @@ sandbox_own_snapshots() {
   keep_a="$(json_value snapshotId)"
   keep_b="$(json_value authSourceSnapshotId)"
   keep_c="${2:-}"
-  printf '%s\n' "$listing" | { grep -Eo 'snap_[A-Za-z0-9]+' || true; } | sort -u | while read -r id; do
+  # The listing keeps rows for snapshots that are already gone (status
+  # "deleted", e.g. evicted by --keep-last-snapshots); deleting one again fails.
+  printf '%s\n' "$listing" | { grep -Ev '[[:space:]]deleted([[:space:]]|$)' || true; } |
+    { grep -Eo 'snap_[A-Za-z0-9]+' || true; } | sort -u | while read -r id; do
     [ "$id" != "$keep_a" ] && [ "$id" != "$keep_b" ] && [ "$id" != "$keep_c" ] && [ "$id" != "$snapshot_id" ] || continue
     printf '%s\n' "$id"
   done
