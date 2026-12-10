@@ -32,7 +32,11 @@ trap cleanup_on_error EXIT
 if sandbox_exists "$name"; then
   log "sandbox $name already exists; reusing it"
 else
+  # A persistent sandbox snapshots its filesystem every time its session stops
+  # (suspend or timeout). Keep only the newest one, so a workspace that is
+  # suspended many times holds one snapshot instead of one per stop.
   vsb create --name "$name" --snapshot "$snapshot_id" --silent \
+    --keep-last-snapshots 1 \
     --tag "orca-recipe=${ORCA_RECIPE_ID:-vercel-sandbox}" \
     ${create_args[@]+"${create_args[@]}"} >&2
 fi

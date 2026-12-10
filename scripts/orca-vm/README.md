@@ -90,7 +90,7 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 | `authSourceSnapshotId` | — | 無；登入快照腳本寫入，`create` 靠它判斷映像已登入 |
 | `scope`／`project` | `ORCA_VERCEL_SCOPE`／`ORCA_VERCEL_PROJECT` | 空白＝交給 Vercel CLI 自己的預設 |
 | `region`／`vcpus` | `ORCA_VERCEL_REGION`／`ORCA_VERCEL_VCPUS` | 空白＝Vercel 預設 |
-| `timeout` | `ORCA_VERCEL_TIMEOUT` | `30m`（Hobby 上限 45 分鐘內） |
+| `timeout` | `ORCA_VERCEL_TIMEOUT` | `30m`（Hobby 上限 45 分鐘，Pro／Enterprise 上限 24 小時） |
 | `snapshotExpiration` | `ORCA_VERCEL_SNAPSHOT_EXPIRATION` | `30d` |
 | `port` | `ORCA_VERCEL_PORT` | `7331` |
 | `repoUrl`／`repoRef` | `ORCA_VERCEL_REPO_URL`／`ORCA_VERCEL_REPO_REF` | 本 repo／`dev` |
@@ -122,14 +122,16 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 - `vercel sandbox domain` 印出一行 `https://sb-….vercel.run`；`list --all --name-prefix` 找得到已停止的 sandbox。
 - 對已停止的 sandbox 執行 `exec` 會開新 session，檔案系統還原；`exec` 結束後背景的 Orca server 繼續存活。
 - sandbox 的 session 每停止一次（`suspend`、timeout）就產生一份約 1.3 GiB 的快照。刪除 sandbox 不會刪掉它們，`remove --delete-orphan-snapshots` 實測也沒刪；所以 `destroy` 會先列出該 sandbox 自己的快照，刪除 sandbox 後逐一刪掉，state 裡的兩層映像快照永遠不刪。
+- `create` 用 `--keep-last-snapshots 1` 建立 sandbox：同一個 workspace 停止多次，也只保留最新一份快照，舊的在新快照產生時立即被淘汰。實測兩次 suspend／resume 後只剩一份，檔案內容與 Claude 登入都還在。被淘汰的快照仍會以 `deleted` 狀態出現在 `snapshots list`，`destroy` 會略過它們（再刪一次會報錯）。
+- 快照的 30 天期限從「最後一次使用」起算，每次用它建立 sandbox 都會重新計時（[Vercel 文件](https://vercel.com/docs/sandbox/pricing)）；單一 session 上限 Hobby 45 分鐘、Pro／Enterprise 24 小時，`timeout` 是運行時間上限，不是閒置時間。
 
 ## 待確認（第一次實機執行時核對）
 
 - `npm install -g @anthropic-ai/claude-code` 在 sandbox 的 npm 上會警告 postinstall 腳本未被允許執行；`claude --version`、登入與 `claude auth status` 都正常；在裡面實際跑 agent 還沒驗證。
 - sandbox 名稱長度上限（腳本用 Orca 指南寫的 128）。
 - 多台 sandbox 從同一份登入快照開機、共用同一組 Claude refresh token 時會不會互相讓對方失效；以及登入多久要重做一次。
-- `timeout` 到期後 session 會被停掉，workspace 會斷線，需要 resume。Hobby 上限 45 分鐘對長任務偏短。
-- 快照 30 天到期後 `create` 會失敗，要重建兩層快照，或把 `snapshotExpiration` 改成 `0`（不過期，持續計儲存費）。
+- `timeout` 到期後 session 會被停掉，workspace 會斷線，需要 resume；agent 工作中也一樣。預設 `30m`，Pro 可在 state 把 `timeout` 調到最高 `24h`。sandbox 運行期間即使閒置也按配置的記憶體計費，調長後用完要記得 suspend 或刪除。
+- 兩層映像快照連續 30 天沒被用來建立 sandbox 就會到期，之後 `create` 會失敗，要重建兩層快照，或把 `snapshotExpiration` 改成 `0`（不過期，持續計儲存費）。
 - Windows：這些是 bash 腳本，Orca 在 Windows 上要經 Git Bash 才能執行，未測試。
 
 ## 疑難排解
