@@ -19,8 +19,12 @@
 | `remote/` 三支腳本 | 在本機 `amazonlinux:2023` 容器（arm64）實跑通過，含真的 `orca-ide serve` 印出 recipe JSON |
 | `orca vm env doctor --run-setup`（在上述容器內） | 除 `agent.claude` 為 warn（尚未登入）外全部通過 |
 | `create`／`suspend`／`resume`／`destroy`、base snapshot | 只用假的 `vercel` 指令接到上述容器測過流程與參數 |
-| 真的 Vercel Sandbox | **尚未執行**：沒有 Vercel 帳號資訊，付費步驟未取得同意 |
-| `orca vm recipe doctor vercel-sandbox --provision` | **尚未執行**（同上） |
+| base 快照（`vercel-base-snapshot.sh`） | 2026-12-10 在真的 Vercel Sandbox（Ubuntu 26.04、x64）建成；建置用的 sandbox 已自動移除 |
+| 登入快照（`vercel-base-auth.sh`） | 2026-12-10 由使用者在終端機完成 |
+| `create`／`suspend`／`resume`／`destroy` | 在真的 Vercel Sandbox 逐一實跑通過：resume 後檔案還在、server 重新啟動、配對碼更新、Claude 仍是登入狀態；destroy 重跑一次視為已刪除 |
+| `orca-ide vm env doctor --run-setup`（真的 sandbox 內） | exit 0；7 項 pass，`agent.codex` 為 warn（映像內建 Codex，本 recipe 不使用，未登入屬預期） |
+| `orca vm recipe doctor vercel-sandbox --provision` | 2026-12-10 通過：9 項全 pass，結束後沒有殘留的 sandbox |
+| 用 Orca 畫面實際建立 workspace 並在裡面跑 agent | **尚未執行** |
 
 所以下面「待確認」的項目在第一次真的建立快照與 `--provision` 時要逐項核對。
 
@@ -28,7 +32,7 @@
 
 1. Vercel 帳號，方案允許 Sandbox。記下方案上限：Hobby 的 sandbox 單次最長 45 分鐘。
 2. 安裝並登入 Vercel CLI：`npm i -g vercel`，再 `vercel login`（腳本以 68.9.0 的 `vercel sandbox --help` 為準）。
-3. 決定 scope（team）與 project；region、vCPU 不指定時用 Vercel 的預設。
+3. 決定 scope（team）與 project，兩者都必填（CLI 不會自己推斷）；region、vCPU 不指定時用 Vercel 的預設。
 4. Git token：腳本依序讀 `GH_TOKEN`、`GITHUB_TOKEN`，都沒有時用 `gh auth token`。
 5. Claude 帳號（訂閱或 Console）。
 6. 本機有 `node`、`git`、`bash`（腳本相容 macOS 內建的 bash 3.2）。
@@ -108,13 +112,20 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 - 登入快照裡有 Claude 的登入狀態。能讀到那個 Vercel project 快照的人就能用它。
 - `git-guard` 已裝進映像，sandbox 內一樣擋住對 `release`／`main`／`dev` 的推送。
 
+## 已在實機確認（2026-12-10，Vercel CLI 68.9.0）
+
+- sandbox 預設映像是 Ubuntu 26.04（apt），不是 dnf 系；`base-install.sh` 兩種都支援，只安裝缺少的套件。
+- 映像已內建 `git`、`gh`、`node` v24、`npm`、`python3`、`curl`、bash 5.3；預設使用者 `ubuntu` 可免密碼 `sudo`，`HOME` 是 `/vercel`，全域 npm 目錄（`/vercel/.global/npm`）可寫。
+- `vercel sandbox exec` 會回傳遠端指令的 exit code：遠端腳本以 1 結束時，本機腳本跟著中止並移除 sandbox。
+- `vercel sandbox snapshot --stop` 的輸出含 `snap_…`，腳本解析得到快照 id。
+- `vercel sandbox` 不會自己推斷 scope／project，兩者都要給（第一次用環境變數，之後從 state 讀回）。
+- `vercel sandbox domain` 印出一行 `https://sb-….vercel.run`；`list --all --name-prefix` 找得到已停止的 sandbox。
+- 對已停止的 sandbox 執行 `exec` 會開新 session，檔案系統還原；`exec` 結束後背景的 Orca server 繼續存活。
+- sandbox 的 session 每停止一次（`suspend`、timeout）就產生一份約 1.3 GiB 的快照。刪除 sandbox 不會刪掉它們，`remove --delete-orphan-snapshots` 實測也沒刪；所以 `destroy` 會先列出該 sandbox 自己的快照，刪除 sandbox 後逐一刪掉，state 裡的兩層映像快照永遠不刪。
+
 ## 待確認（第一次實機執行時核對）
 
-- `vercel sandbox exec` 是否回傳遠端指令的 exit code。腳本在關鍵判斷用 sentinel 字串，不依賴它；但 `remote_run` 目前靠它讓失敗中止。
-- `vercel sandbox domain`、`snapshot`、`list` 的實際輸出格式。解析是照說明文字與 Orca 指南寫的（`snap_…`、一行網域）。
-- 對已停止的 sandbox 執行 `exec` 會不會自動開新 session（`resume` 靠這一點）。
-- `exec` 結束後，背景的 Orca server 是否繼續存活。本機容器測試中 server 會自成一個 session，啟動器印完 JSON 就結束。
-- sandbox 預設映像是不是 dnf 系（`base-install.sh` 只支援 dnf）、預設使用者能不能 `sudo`、全域 `npm install -g` 是否可寫。
+- `npm install -g @anthropic-ai/claude-code` 在 sandbox 的 npm 上會警告 postinstall 腳本未被允許執行；`claude --version`、登入與 `claude auth status` 都正常；在裡面實際跑 agent 還沒驗證。
 - sandbox 名稱長度上限（腳本用 Orca 指南寫的 128）。
 - 多台 sandbox 從同一份登入快照開機、共用同一組 Claude refresh token 時會不會互相讓對方失效；以及登入多久要重做一次。
 - `timeout` 到期後 session 會被停掉，workspace 會斷線，需要 resume。Hobby 上限 45 分鐘對長任務偏短。

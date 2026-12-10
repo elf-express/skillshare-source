@@ -25,7 +25,30 @@ case "$(uname -m)" in
 esac
 
 log "installing packages"
-if command -v dnf >/dev/null 2>&1; then
+# The Vercel Sandbox default image was Ubuntu 26.04 (apt) with git, gh, node,
+# python3 and curl already present when probed on 2026-12-10. dnf is kept for
+# Amazon Linux images. Only what is missing gets installed.
+if command -v apt-get >/dev/null 2>&1; then
+  apt_missing=""
+  for pair in git:git tar:tar gzip:gzip python3:python3 find:findutils which:debianutils ps:procps curl:curl sha256sum:coreutils; do
+    command -v "${pair%%:*}" >/dev/null 2>&1 || apt_missing="$apt_missing ${pair#*:}"
+  done
+  command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || apt_missing="$apt_missing nodejs npm"
+  if ! command -v gh >/dev/null 2>&1; then
+    $SUDO mkdir -p -m 755 /etc/apt/keyrings
+    curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg |
+      $SUDO tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
+    $SUDO chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    printf 'deb [arch=%s signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' \
+      "$(dpkg --print-architecture)" | $SUDO tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+    apt_missing="$apt_missing gh"
+  fi
+  if [ -n "$apt_missing" ]; then
+    $SUDO apt-get update
+    # shellcheck disable=SC2086 # a word-split package list is intended
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates $apt_missing
+  fi
+elif command -v dnf >/dev/null 2>&1; then
   $SUDO dnf install -y git tar gzip python3 findutils which procps-ng 'dnf-command(config-manager)'
   command -v curl >/dev/null 2>&1 || $SUDO dnf install -y curl-minimal
   command -v node >/dev/null 2>&1 || $SUDO dnf install -y nodejs npm
@@ -34,7 +57,7 @@ if command -v dnf >/dev/null 2>&1; then
     $SUDO dnf install -y gh
   fi
 else
-  log "this script supports dnf-based images only (the Vercel Sandbox default image)"
+  log "this script supports apt-based (Ubuntu) and dnf-based (Amazon Linux) images only"
   exit 1
 fi
 
