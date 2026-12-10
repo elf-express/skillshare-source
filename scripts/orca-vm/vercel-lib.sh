@@ -167,6 +167,27 @@ sandbox_exists() {
   printf '%s\n' "$listing" | grep -Eq "(^|[^A-Za-z0-9-])$1([^A-Za-z0-9-]|\$)"
 }
 
+# sandbox_own_snapshots <name>: ids of the snapshots that belong to this
+# sandbox (one is taken every time its session stops), one per line. Removing a
+# sandbox leaves them behind, each billed for storage until it expires, and
+# `remove --delete-orphan-snapshots` did not delete them when tested on
+# 2026-12-10 (CLI 68.9.0). The image snapshots recorded in state are never
+# returned, whatever the listing says.
+sandbox_own_snapshots() {
+  local listing keep_a keep_b keep_c id
+  listing="$(vsb snapshots list --name "$1" --limit 50 2>&1)" || {
+    log "$listing"
+    die "could not list the snapshots of $1"
+  }
+  keep_a="$(json_value snapshotId)"
+  keep_b="$(json_value authSourceSnapshotId)"
+  keep_c="${2:-}"
+  printf '%s\n' "$listing" | { grep -Eo 'snap_[A-Za-z0-9]+' || true; } | sort -u | while read -r id; do
+    [ "$id" != "$keep_a" ] && [ "$id" != "$keep_b" ] && [ "$id" != "$keep_c" ] && [ "$id" != "$snapshot_id" ] || continue
+    printf '%s\n' "$id"
+  done
+}
+
 # remote_run <sandbox> <script> <timeout> [--env K=V ...]
 # Uploads scripts/orca-vm/remote/<script> and runs it with bash. The script's
 # stdout is this function's stdout; upload noise goes to stderr.
