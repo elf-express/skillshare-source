@@ -163,15 +163,20 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 | `orca vm recipe doctor ssh-host`（靜態檢查） | 通過；`recipe.destroy` 是 warn（`destroy: none`，共用機器不刪除，屬預期） |
 | `orca vm recipe doctor ssh-host --provision` | 對本機 `amazonlinux:2023` 容器（跑 `sshd`）通過，回傳的 `connection` 被 Orca 接受；`recipe.destroy.run` 是 warn（同上） |
 | `ssh-create.sh` | 以 macOS 內建 bash 3.2 對同一個容器實跑：第一次 clone、重跑、有未提交變更時不動、host key 未知時拒絕連線、設定缺漏時中止 |
-| 真的 VM、用 Orca 建立 workspace、機器上的 `vm env doctor` | **尚未執行**：還沒有 VM 的連線資訊 |
+| 真的 VM（Ubuntu 26.04、x86_64，同網段） | 2026-12-11：`--provision` exit 0（5 pass、2 個 `destroy` warn）；VM 上 `orca-ide vm env doctor --run-setup` exit 0，6 項全 pass（含 `agent.claude` 已登入、fetch、push dry run、setup） |
+| 用 Orca 畫面建立 workspace 並在裡面跑 agent | **尚未執行** |
 
 ### 一次性準備（自己在機器上做）
 
 1. 電腦能用金鑰免密碼登入：`ssh <username>@<host>`。
 2. 把機器的 host key 記進電腦的 `~/.ssh/known_hosts`。先在機器的主控台執行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 取得指紋，再從電腦 `ssh` 一次並核對畫面上的指紋。腳本用 `StrictHostKeyChecking=yes`，host key 未知或改變時一律拒絕。
-3. 機器上安裝 `git`、`node`、`python3`、bash 4 以上、`gh`、`skillshare`（版本同 `.github/workflows/validate.yml` 的 `SKILLSHARE_VERSION`）、Claude Code CLI。
+3. 機器上安裝 `git`、`node`、`python3`、bash 4 以上、`gh`、`skillshare`（版本同 `.github/workflows/validate.yml` 的 `SKILLSHARE_VERSION`）、Claude Code CLI。Ubuntu 上實際用過的做法：
+   - 需要 sudo 的只有 `sudo apt install -y nodejs npm gh`。
+   - `skillshare`：從該版本的 release 下載 `skillshare_<版本>_linux_amd64.tar.gz`，用同一個 release 的 `checksums.txt` 驗證後放到 `~/.local/bin`。
+   - Claude Code CLI：`npm config set prefix ~/.local`，再 `npm install -g @anthropic-ai/claude-code`，不需要 sudo。
+   - Ubuntu 只在登入當下 `~/.local/bin` 已存在時才把它加進 `PATH`。第一次建立這個目錄後，已經開著的終端機要 `source ~/.profile` 或重新登入，否則會出現 `claude: command not found`。
 4. 機器上設定 git 憑證：`gh auth login`，再 `gh auth setup-git`。只裝 `gh` 不算登入。
-5. 機器上登入 Claude：`ssh -t <username>@<host> 'claude auth login'`。互動式，AI 無法代做。
+5. 機器上登入 Claude：`ssh -t <username>@<host> 'bash -lc "claude auth login"'`。互動式，AI 無法代做。機器沒有瀏覽器時，`gh` 與 `claude` 都會回報開啟瀏覽器失敗，把畫面上的網址拿到自己電腦的瀏覽器打開即可。
 6. clone 完成後在機器上執行一次 `sh scripts/git-guard/install.sh`，擋住對 `release`／`main`／`dev` 的推送。
 
 ### State 檔
@@ -201,8 +206,10 @@ orca vm recipe doctor ssh-host --json
 orca vm recipe doctor ssh-host --provision --json
 
 # 3. 在機器上、repo 目錄裡
-orca vm env doctor --run-setup --json
+orca-ide vm env doctor --run-setup --json
 ```
+
+SSH 模式下機器上沒有 Orca 的指令。第 3 步要用的 `orca-ide` 來自 Orca server 的 Linux 壓縮檔（`orca-server-linux-<x64|arm64>.tar.gz`，版本與 checksum 見 `vercel-lib.sh` 的 pin），解到暫存目錄執行 `bin/orca-ide`，跑完可以刪掉。
 
 ### `ssh-create.sh` 做了什麼
 
@@ -228,3 +235,4 @@ orca vm env doctor --run-setup --json
 | `Permission denied (publickey)` | 金鑰沒裝到機器上，或要在 state 指定 `identityFile`；Orca 啟動腳本時要讀得到 `SSH_AUTH_SOCK` |
 | clone 失敗、`could not read Username` | 機器上還沒 `gh auth login` 與 `gh auth setup-git` |
 | `warning: <tool> is not installed on the host` | 依「一次性準備」第 3 步安裝 |
+| 機器上 `claude: command not found`，但 `ssh … 'bash -lc "command -v claude"'` 找得到 | 那個終端機是在 `~/.local/bin` 建立之前登入的；`source ~/.profile` 或重新登入 |
