@@ -34,6 +34,13 @@ if command -v apt-get >/dev/null 2>&1; then
     command -v "${pair%%:*}" >/dev/null 2>&1 || apt_missing="$apt_missing ${pair#*:}"
   done
   command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || apt_missing="$apt_missing nodejs npm"
+  # Everything but gh first: adding gh's apt source below needs curl and CA
+  # certificates, which a bare image may not have yet.
+  if [ -n "$apt_missing" ]; then
+    $SUDO apt-get update
+    # shellcheck disable=SC2086 # a word-split package list is intended
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates $apt_missing
+  fi
   if ! command -v gh >/dev/null 2>&1; then
     $SUDO mkdir -p -m 755 /etc/apt/keyrings
     curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg |
@@ -41,12 +48,8 @@ if command -v apt-get >/dev/null 2>&1; then
     $SUDO chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
     printf 'deb [arch=%s signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' \
       "$(dpkg --print-architecture)" | $SUDO tee /etc/apt/sources.list.d/github-cli.list >/dev/null
-    apt_missing="$apt_missing gh"
-  fi
-  if [ -n "$apt_missing" ]; then
     $SUDO apt-get update
-    # shellcheck disable=SC2086 # a word-split package list is intended
-    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates $apt_missing
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gh
   fi
 elif command -v dnf >/dev/null 2>&1; then
   $SUDO dnf install -y git tar gzip python3 findutils which procps-ng 'dnf-command(config-manager)'

@@ -77,9 +77,13 @@ esac
 case "$ssh_port" in
   '' | *[!0-9]*) die "port must be a number, got: $ssh_port" ;;
 esac
+[ "$ssh_port" -ge 1 ] && [ "$ssh_port" -le 65535 ] || die "port must be between 1 and 65535, got: $ssh_port"
 # A leading "-" would be read by ssh as an option.
 case "$host" in -*) die "host must not start with '-': $host" ;; esac
 case "$ssh_username" in -*) die "username must not start with '-': $ssh_username" ;; esac
+# The same goes for git on the host.
+case "$repo_url" in -*) die "repoUrl must not start with '-': $repo_url" ;; esac
+case "$repo_ref" in -*) die "repoRef must not start with '-': $repo_ref" ;; esac
 [ -z "$jump_host" ] || [ -z "$proxy_command" ] || die "set jumpHost or proxyCommand, not both"
 
 case "$identity_file" in
@@ -102,8 +106,11 @@ if [ -n "$identity_file" ]; then ssh_opts+=(-i "$identity_file" -o IdentitiesOnl
 if [ -n "$jump_host" ]; then ssh_opts+=(-J "$jump_host"); fi
 if [ -n "$proxy_command" ]; then ssh_opts+=(-o "ProxyCommand=$proxy_command"); fi
 
-# Runs on the host. A checkout with uncommitted changes is left alone: the host
-# is shared, and another workspace's work must not be reset away.
+# Runs on the host, which is shared: nothing here may discard or move someone
+# else's work. An existing checkout is only ever fast-forwarded, and only when
+# it is clean and already on repoRef. Uncommitted changes, another branch, a
+# detached HEAD, or local commits that origin does not have all mean "leave it
+# exactly as it is and say so".
 remote_sync='set -euo pipefail
 export GIT_TERMINAL_PROMPT=0
 command -v git >/dev/null 2>&1 || { echo "[ssh-create] git is not installed on the host" >&2; exit 1; }
@@ -113,15 +120,21 @@ if [ ! -d "$project_root/.git" ]; then
     exit 1
   fi
   mkdir -p "$(dirname "$project_root")"
-  git clone --branch "$repo_ref" "$repo_url" "$project_root"
+  git clone --branch "$repo_ref" -- "$repo_url" "$project_root" >&2
 fi
 cd "$project_root"
+current="$(git symbolic-ref --quiet --short HEAD || true)"
 if [ -n "$(git status --porcelain)" ]; then
   echo "[ssh-create] $project_root has uncommitted changes; leaving the checkout as it is" >&2
+elif [ "$current" != "$repo_ref" ]; then
+  echo "[ssh-create] $project_root is on ${current:-a detached HEAD}, not $repo_ref; leaving the checkout as it is" >&2
 else
-  git fetch --prune origin
-  git checkout -B "$repo_ref" "origin/$repo_ref"
-  echo "[ssh-create] $repo_ref at $(git rev-parse --short HEAD)" >&2
+  git fetch --prune origin >&2
+  if git merge --ff-only "origin/$repo_ref" >&2; then
+    echo "[ssh-create] $repo_ref at $(git rev-parse --short HEAD)" >&2
+  else
+    echo "[ssh-create] $repo_ref cannot be fast-forwarded to origin/$repo_ref (local commits); leaving the checkout as it is" >&2
+  fi
 fi
 for tool in node python3 gh skillshare claude; do
   command -v "$tool" >/dev/null 2>&1 || echo "[ssh-create] warning: $tool is not installed on the host" >&2
@@ -129,11 +142,13 @@ done
 echo ORCA_SSH_HOST_READY'
 
 # printf %q quotes every value for the remote shell, so a space or quote in a
-# path or ref cannot break out of the command.
+# path or ref cannot break out of the command. The script itself travels on
+# stdin: %q would turn its newlines into $'...', which a login shell such as
+# dash does not understand. That also keeps Orca's own stdin away from the host.
 log "preparing $project_root on $ssh_username@$host:$ssh_port"
 verdict="$(ssh "${ssh_opts[@]}" "$ssh_username@$host" "$(printf \
-  'project_root=%q repo_url=%q repo_ref=%q bash -lc %q' \
-  "$project_root" "$repo_url" "$repo_ref" "$remote_sync")")" ||
+  'project_root=%q repo_url=%q repo_ref=%q bash -ls' \
+  "$project_root" "$repo_url" "$repo_ref")" <<<"$remote_sync")" ||
   die "could not prepare the repo on $host (see the ssh output above)"
 case "$verdict" in
   *ORCA_SSH_HOST_READY*) ;;
