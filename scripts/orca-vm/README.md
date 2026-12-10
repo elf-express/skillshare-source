@@ -1,8 +1,15 @@
-# orca-vm：Orca per-workspace 環境（Vercel Sandbox）
+# orca-vm：Orca per-workspace 環境（Vercel Sandbox／SSH host）
 
 讓 Orca 為每個 workspace 開一台用完即丟的 Vercel Sandbox：裡面有這個 repo、Orca headless server、`git`、`gh`、`skillshare`、Claude Code CLI。Recipe 定義在 repo 根目錄的 `orca.yaml`（`environmentRecipes` 的 `vercel-sandbox`），由 Orca 在使用者電腦上執行這裡的腳本。
 
 連線方式是 Orca-server 模式：`create` 在 sandbox 裡啟動 `orca-ide serve`，把配對資訊（`pairingCode`）印給 Orca。
+
+`orca.yaml` 有兩個 recipe，互不影響，建立 workspace 時在「Run on」擇一：
+
+| Recipe | 機器 | 連線方式 | 說明 |
+| -- | -- | -- | -- |
+| `vercel-sandbox` | 每個 workspace 一台用完即丟的 Vercel Sandbox | Orca-server（`pairingCode`） | 本文件「SSH host」一節以前的全部內容 |
+| `ssh-host` | 你自己網路上既有的一台機器（例如同網段的 VM），所有 workspace 共用 | SSH（Orca 自己連進去） | 最後的「[SSH host](#ssh-host)」一節 |
 
 ## 目前狀態（2026-12-10）
 
@@ -62,6 +69,8 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 | `remote/sync-repo.sh` | sandbox 內 | 把主要 checkout 更新到 `repoRef` 最新 |
 | `remote/start-serve.sh` | sandbox 內 | 啟動 `orca-ide serve --recipe-json` 並回傳 JSON |
 | `vercel-state.example.json` | — | state 檔的欄位範例 |
+| `ssh-create.sh` | 本機，由 Orca 呼叫 | `ssh-host` recipe 的 `create`（見「SSH host」） |
+| `ssh-state.example.json` | — | `ssh-host` 的 state 欄位範例 |
 
 每支腳本的 stdout 只放最後那一個 JSON，進度與錯誤一律走 stderr。
 
@@ -123,3 +132,86 @@ Orca 的建立畫面只從**主要 checkout** 讀 `environmentRecipes`，所以�
 | `orca-ide serve exited before printing recipe JSON` | 看同一段 stderr 裡的 server log；`EADDRINUSE` 表示 port 被占用 |
 | 環境裡 `agent.claude` 是 warn | 登入快照過期或沒做；`ORCA_VERCEL_REAUTH=1 scripts/orca-vm/vercel-base-auth.sh` |
 | `--provision` 失敗 | 讀結果裡的 `provisionTranscript`，修腳本後重跑；確認 `vercel sandbox list --all` 沒有殘留的 `orca-*` |
+
+## SSH host
+
+`ssh-host` recipe 用在你自己網路上既有的機器，例如與電腦同網段的 VM。不需要 Vercel 帳號，電腦與那台機器都不用裝 Vercel CLI，也不產生費用。
+
+與 `vercel-sandbox` 不同的地方：
+
+- **機器是共用的。** 每個 workspace 是同一台機器上的一個 worktree，不是一台新機器。Recipe 不建立、也不刪除機器，所以 `orca.yaml` 寫 `destroy: none`，沒有 `suspend`／`resume`。
+- **機器上不跑 Orca server。** `ssh-create.sh` 只確認 repo 在機器上，然後把 SSH 連線資訊印給 Orca，由 Orca 自己用 SSH 連進去。沒有 `pairingCode`，也不用對外開 port。
+- **不傳任何憑證。** 機器上的 git 用機器自己設定好的憑證，腳本不會把電腦上的 token 帶過去。
+
+### 目前狀態（2026-12-10）
+
+| 項目 | 狀態 |
+| -- | -- |
+| `orca vm recipe doctor ssh-host`（靜態檢查） | 通過；`recipe.destroy` 是 warn（`destroy: none`，共用機器不刪除，屬預期） |
+| `orca vm recipe doctor ssh-host --provision` | 對本機 `amazonlinux:2023` 容器（跑 `sshd`）通過，回傳的 `connection` 被 Orca 接受；`recipe.destroy.run` 是 warn（同上） |
+| `ssh-create.sh` | 以 macOS 內建 bash 3.2 對同一個容器實跑：第一次 clone、重跑、有未提交變更時不動、host key 未知時拒絕連線、設定缺漏時中止 |
+| 真的 VM、用 Orca 建立 workspace、機器上的 `vm env doctor` | **尚未執行**：還沒有 VM 的連線資訊 |
+
+### 一次性準備（自己在機器上做）
+
+1. 電腦能用金鑰免密碼登入：`ssh <username>@<host>`。
+2. 把機器的 host key 記進電腦的 `~/.ssh/known_hosts`。先在機器的主控台執行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 取得指紋，再從電腦 `ssh` 一次並核對畫面上的指紋。腳本用 `StrictHostKeyChecking=yes`，host key 未知或改變時一律拒絕。
+3. 機器上安裝 `git`、`node`、`python3`、bash 4 以上、`gh`、`skillshare`（版本同 `.github/workflows/validate.yml` 的 `SKILLSHARE_VERSION`）、Claude Code CLI。
+4. 機器上設定 git 憑證：`gh auth login`，再 `gh auth setup-git`。只裝 `gh` 不算登入。
+5. 機器上登入 Claude：`ssh -t <username>@<host> 'claude auth login'`。互動式，AI 無法代做。
+6. clone 完成後在機器上執行一次 `sh scripts/git-guard/install.sh`，擋住對 `release`／`main`／`dev` 的推送。
+
+### State 檔
+
+位置：`${XDG_CONFIG_HOME:-~/.config}/orca-vm/skillshare-source/ssh-state.json`，可用 `ORCA_SSH_STATE_FILE` 改。它不在 repo 裡。從 `ssh-state.example.json` 複製過去再填。讀取順序同樣是環境變數 → state → 內建預設。
+
+| state 欄位 | 環境變數 | 預設 |
+| -- | -- | -- |
+| `host` | `ORCA_SSH_HOST` | 無，必填 |
+| `username` | `ORCA_SSH_USER` | 無，必填 |
+| `projectRoot` | `ORCA_SSH_PROJECT_ROOT` | 無，必填；機器上的絕對路徑 |
+| `port` | `ORCA_SSH_PORT` | `22` |
+| `label` | `ORCA_SSH_LABEL` | 同 `host` |
+| `identityFile` | `ORCA_SSH_IDENTITY_FILE` | 空白＝用 ssh-agent 或 `~/.ssh/config`；可寫 `~/…` 或絕對路徑 |
+| `jumpHost`／`proxyCommand` | `ORCA_SSH_JUMP_HOST`／`ORCA_SSH_PROXY_COMMAND` | 空白；同網段不需要。兩者只能擇一 |
+| `repoUrl`／`repoRef` | `ORCA_SSH_REPO_URL`／`ORCA_SSH_REPO_REF` | 本 repo／`dev` |
+
+`host`、`username`、`projectRoot` 沒有預設值，缺了腳本就中止，不會去猜。
+
+### 驗證順序
+
+```bash
+# 1. 靜態檢查
+orca vm recipe doctor ssh-host --json
+
+# 2. 實機自我測試（不產生費用）：執行 create 並驗證回傳的 JSON
+orca vm recipe doctor ssh-host --provision --json
+
+# 3. 在機器上、repo 目錄裡
+orca vm env doctor --run-setup --json
+```
+
+### `ssh-create.sh` 做了什麼
+
+1. 用 `BatchMode=yes`（不會停下來問密碼）連進機器。
+2. `projectRoot` 不存在就 clone；存在但不是 git checkout 且非空就中止，不動它。
+3. checkout 乾淨時更新到 `repoRef` 最新；**有未提交變更時完全不動**，因為機器是共用的。
+4. 機器上缺 `node`、`python3`、`gh`、`skillshare`、`claude` 時只在 stderr 警告；缺 `git` 則中止。
+5. stdout 只印一個 JSON：`connection.type` 為 `ssh` 的連線資訊。
+
+### 待確認（第一次接上真的 VM 時核對）
+
+- Orca 透過 SSH 建立 workspace（worktree）、休眠、喚醒、刪除的實際行為。`--provision` 只驗證腳本印出的內容。
+- 多個 workspace 同時使用同一台機器時的資源與互相影響。
+- `jumpHost`、`proxyCommand` 兩條路徑只驗過「同時設定會中止」，沒有實際經過跳板連線。
+- Windows：未測試。
+
+### 疑難排解
+
+| 現象 | 處理 |
+| -- | -- |
+| `missing in …/ssh-state.json: host username projectRoot` | 建立 state 檔並填這三欄 |
+| `Host key verification failed` | 依「一次性準備」第 2 步把 host key 記進 `known_hosts`；若機器重灌過，先確認指紋再 `ssh-keygen -R <host>` |
+| `Permission denied (publickey)` | 金鑰沒裝到機器上，或要在 state 指定 `identityFile`；Orca 啟動腳本時要讀得到 `SSH_AUTH_SOCK` |
+| clone 失敗、`could not read Username` | 機器上還沒 `gh auth login` 與 `gh auth setup-git` |
+| `warning: <tool> is not installed on the host` | 依「一次性準備」第 3 步安裝 |
