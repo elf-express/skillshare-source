@@ -119,7 +119,8 @@ skillshare-source/
 ├── workflow/
 │   ├── elf-team-rule/             ★ git 分支規範（三種 repo 類型）、release CI/CD 核對、分支對齊、Plan 容量
 │   ├── elf-linear-superpowers/    ★ Linear [Spec]/[Plan]/[維運] 生命週期與既有工作單續做
-│   └── elf-superspec/             ★ 新需求入口，依目標 repo 分流至 Linear 與 OpenSpec 規格層
+│   ├── elf-superspec/             ★ 新需求入口，依目標 repo 分流至 Linear 與 OpenSpec 規格層
+│   └── elf-pre-submit-review/     ★ 提交前逐專案審查：七角度、三級嚴重度、可提交／先修
 ├── tools/
 │   ├── elf-file-search/           ★ 找檔案：es、專案內 Glob／Grep／rg、禁止掃整顆磁碟
 │   └── agent-browser/  find-skills/  project-planner/  audit-website/   第三方工具；code-review-skill/ 是追蹤內容，不要手動改
