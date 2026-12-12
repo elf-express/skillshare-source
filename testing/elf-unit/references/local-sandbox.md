@@ -35,9 +35,9 @@
 
 3. 按查詢來源、`result.setups[].projectId`、`hostId` 和設定 `id` 核對同一專案與獲准的測試用途。配對伺服器回覆的 `hostId=local` 是該遠端。Orca 管理的 SSH 目標須有對應的專案設定（`hostId=ssh:<id>`）及授權，並核對連線狀態。單有 SSH 位址、配對、Git remote 或 `orca.yaml` recipe 不足以認定為專案遠端。共用 SSH 主機仍須使用該處的 sbx 隔離，勿自行 SSH、建立雲端環境或在部署機試跑。
 4. 必須先比對專案，再檢查 `setupState=ready`、可連線及權限。不得先濾掉離線、無權限或未就緒的設定再判定清單空白。若專案識別跨端無法對應、查詢不完整、已知設定與清單矛盾，或多個候選無法依專案指定選定，停止並回報。
-5. 用 `orca worktree list --environment "$environmentId" --repo "id:$repoId" --json` 查該設定的工作區（`repoId` 取自目標設定，開發機管理的 SSH 用 `environmentId=local`）。核對專案、設定、工作區與本次版本，透過 Orca 在該工作區的專用終端執行後續步驟，例如以目標工作區的 `address.worktree` 作為 `selector`，執行 `orca terminal create --environment "$environmentId" --worktree "$selector" --json`。不得將 `current` 傳給配對端，也不得把開啟終端成功當成測試通過。無合適工作區或缺少本次變更（含未提交差異）時停下回報，不測舊版、不覆寫他人的工作樹。
+5. 用 `orca worktree list --environment "$environmentId" --repo "id:$repoId" --json` 查該設定的工作區（`repoId` 取自目標設定，開發機管理的 SSH 用 `environmentId=local`）。用清單列出的 `identity.key` 執行 `orca worktree show --environment "$environmentId" --worktree "identity:$key" --json` 取得位址。若遠端工作區未列出 `projectId`，須以該端相符的專案設定和 `repoId` 核對。確認工作區與本次版本後，透過 Orca 在該工作區的專用終端執行後續步驟，例如以目標工作區的 `address.worktree` 作為 `selector`，執行 `orca terminal create --environment "$environmentId" --worktree "$selector" --json`。不得將 `current` 傳給配對端，也不得把開啟終端成功當成測試通過。無合適工作區或缺少本次變更（含未提交差異）時停下回報，不測舊版、不覆寫他人的工作樹。
 
-Orca 工作區就緒只代表專案可用。即使遠端已裝 Docker Engine 或 Compose，也要另驗 sbx、虛擬化與執行權限。不要自行安裝服務、提權或修改部署機。
+Orca 工作區就緒只代表專案可用。即使遠端已裝 Docker Engine 或 Compose，也要另驗 sbx、虛擬化與執行權限。不要自行安裝服務、提權或修改部署機。已另獲授權準備 Ubuntu 測試主機時，依團隊 skill `workflow__elf-orca-remote` 操作。
 
 ## 1. 檢查選定主機
 

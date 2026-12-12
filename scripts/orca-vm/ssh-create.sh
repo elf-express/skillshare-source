@@ -155,6 +155,7 @@ case "$verdict" in
   *) die "the host did not confirm the repo is ready" ;;
 esac
 
+log 'Optional Ubuntu test host setup (manual only): see scripts/orca-vm/README.md; bash scripts/orca-vm/remote/ubuntu-test-host.sh --check'
 node -e '
   const [label, host, port, username, identityFile, jumpHost, proxyCommand, projectRoot] = process.argv.slice(1);
   const target = { label, host, port: Number(port), username };
