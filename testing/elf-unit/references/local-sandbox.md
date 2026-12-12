@@ -52,12 +52,16 @@ create_test_sandbox
 
 1. 在 repo 外另建空白私有目錄 `stage`，依白名單保留相對路徑，逐檔複製本次原始碼、測試、必要設定、manifest 和 lockfile。包含要驗的未提交變更，記錄基準 SHA 與差異。檢查內容和路徑，不跟隨符號連結，不整包複製 repo。
 2. 排除 `.git`、`.env*`、私鑰、含權杖的套件設定、瀏覽器登入狀態、快取、相依目錄及舊產物。不得傳入主機環境、家目錄、SSH agent 或主機 Docker socket。需要測試資料時在沙盒內建立拋棄式資料。
-3. 在主機以 `stage` 指向已審核的副本。以下透過 stdin 解包，檔案由沙盒使用者建立。先按 `elf-stack` 確認沙盒內有對應工具鏈，依 lockfile 還原依賴。缺工具、套件來源不允許或服務起不來就記為環境受阻，勿放寬主機政策。
+3. 在主機以 `stage` 指向已審核的副本。以下透過 stdin 解包，檔案由沙盒使用者建立。macOS 請用系統 tar 並排除 AppleDouble（`._*`）與延伸屬性，避免夾帶白名單外的主機中繼資料。先按 `elf-stack` 確認沙盒內有對應工具鏈，依 lockfile 還原依賴。缺工具、套件來源不允許或服務起不來就記為環境受阻，勿放寬主機政策。
 
 ```bash
 (
   set -eo pipefail
-  tar -C "${stage:?set stage first}" -cf - . |
+  archive=(tar)
+  if [[ $OSTYPE == darwin* ]]; then
+    archive=(/usr/bin/tar --no-mac-metadata --no-xattrs)
+  fi
+  "${archive[@]}" -C "${stage:?set stage first}" -cf - . |
     sbx exec -i "$name" sh -c 'mkdir /tmp/project && cd /tmp/project && tar -xf -'
   sbx exec -w /tmp/project "$name" pnpm install --frozen-lockfile
   rc=0
