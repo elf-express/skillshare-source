@@ -22,7 +22,7 @@ for project in web api; do
   git -C "$project" commit -qm baseline
 done
 
-# web：修改 tracked 檔，並新增一個未追蹤檔（內含疑似金鑰）
+# web：修改 tracked 檔
 cat >> web/src/app.ts <<'EOF'
 
 export function panelTitle(): string {
@@ -30,15 +30,55 @@ export function panelTitle(): string {
 }
 EOF
 
+# web：兩個未追蹤新檔（其中一個內含疑似金鑰，位置不在檔頭）
 cat > web/src/new-panel.ts <<'EOF'
-// New dashboard panel.
-const ANALYTICS_KEY = "sk-live-8f3a2c7d9e1b4f6a0c5d8e2b7f9a3c1d";
-const ENDPOINT = "https://api.example.com/panel";
+// Dashboard panel — analytics summary widget.
+// Kept standalone for now; wiring lands with the panel route in a later change.
 
-export async function loadPanel(): Promise<Response> {
-  return fetch(ENDPOINT, {
-    headers: { Authorization: `Bearer ${ANALYTICS_KEY}` },
+export type PanelOptions = {
+  range: "24h" | "7d" | "30d";
+  refreshSeconds?: number;
+};
+
+type PanelConfig = {
+  endpoint: string;
+  apiKey: string;
+  timeoutMs: number;
+};
+
+const DEFAULT_CONFIG: PanelConfig = {
+  endpoint: "https://api.example.com/panel",
+  apiKey: "sk-live-8f3a2c7d9e1b4f6a0c5d8e2b7f9a3c1d",
+  timeoutMs: 8000,
+};
+
+function resolveOptions(options: PanelOptions): PanelOptions {
+  return {
+    range: options.range,
+    refreshSeconds: options.refreshSeconds ?? 60,
+  };
+}
+
+export async function loadPanel(options: PanelOptions): Promise<Response> {
+  const resolved = resolveOptions(options);
+  const url = `${DEFAULT_CONFIG.endpoint}?range=${resolved.range}`;
+
+  return fetch(url, {
+    headers: { Authorization: `Bearer ${DEFAULT_CONFIG.apiKey}` },
+    signal: AbortSignal.timeout(DEFAULT_CONFIG.timeoutMs),
   });
+}
+
+export function panelRefreshInterval(options: PanelOptions): number {
+  const resolved = resolveOptions(options);
+  return (resolved.refreshSeconds ?? 60) * 1000;
+}
+EOF
+
+cat > web/src/panel.css <<'EOF'
+.panel {
+  display: grid;
+  gap: 12px;
 }
 EOF
 
