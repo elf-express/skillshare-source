@@ -433,6 +433,6 @@ job id / 名稱**固定**為 `server` / `server (build · tests)`（branch prote
 - 覆蓋率屬性、報告合併方式與 branch 50% advisory step 以 `elf-cicd-backend` 為準（本片段只示意整合測試在 CI 的位置）；
   門檻看的是合併後的整體 line 覆蓋率，**不**要求整合測試專案自己單獨達到 55%
 - **MUST NOT** 用 `coverlet.collector` / `--collect:"XPlat Code Coverage"`（它不讀 `-p:Threshold`，門檻會靜默失效）
-- 只有本機要改連既有的拋棄式資料庫時才設 `ELF_TEST_PG_CONNECTION`（帳密 `elf` / `elf_test_pw` / `elf_test`，含 `Timezone=UTC`）；CI 不設
+- 只有開發測試要改連選定主機上同一 sbx 沙盒內既有的拋棄式資料庫時才設 `ELF_TEST_PG_CONNECTION`（帳密 `elf` / `elf_test_pw` / `elf_test`，含 `Timezone=UTC`）；CI 不設
 
 完整 workflow 由 `elf-cicd-backend` 維護。

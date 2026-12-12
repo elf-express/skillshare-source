@@ -34,6 +34,11 @@ metadata:
 
 ## 2. 固定規則
 
+0. **MUST** 開發測試依團隊 skill `testing__elf-unit` 的 `references/local-sandbox.md`（原始碼見 [測試位置與隔離流程](../elf-unit/references/local-sandbox.md)）先選執行位置，再用該處的 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
+   Orca 優先用該專案的 Orca 遠端，已在該專案授權的遠端就留在原處，僅確認無專案遠端才用開發機。非 Orca 維持本機。
+   查詢失敗、遠端離線、權限不足、未登入或無法隔離就停下回報，不得回退。**MUST NOT** 直接在主機執行、改用普通容器或 `sbx --cloud`。CI 沿用原流程。
+   Chrome、Playwright、Vite 與選用的測試 API 都在同一沙盒內執行。登入變體只用拋棄式測試身分，在沙盒內產生登入狀態，不帶入主機瀏覽器設定或匯出認證檔。
+
 ### 2.1 位置與命名
 
 1. **MUST** `playwright.config.ts` 放 repo 根目錄；測試放根目錄 `e2e/`，檔名 `<功能>.spec.ts`（kebab-case，例如 `order-checkout.spec.ts`）。
@@ -83,7 +88,7 @@ playwright/.auth/        ← 登入變體的 storageState 輸出，MUST 加入 .
 
 ### 2.5 執行模式：預設 mock，登入 / 真後端為 opt-in
 
-1. **MUST** 預設（本機與 CI）以 **mock 模式**跑：前端 `VITE_USE_MOCK` 預設為開（`!== 'false'`，見 `elf-vue` / `elf-api-contract`），
+1. **MUST** 預設（開發測試與 CI）以 **mock 模式**跑：前端 `VITE_USE_MOCK` 預設為開（`!== 'false'`，見 `elf-vue` / `elf-api-contract`），
    `webServer` 只起前端 dev server，**沒有** `setup` project、**沒有** `storageState`、**不需要**後端與 `E2E_USER` / `E2E_PASSWORD`。
    預設 mock 資料由 `apps/src/api/mock/fixtures.ts` 提供，斷言以 fixture 內容為準。
 2. 需要測「真登入 / 真 API」時才開 **opt-in 登入變體**（§3.1 第二段）：`webServer` 同時起後端（`dotnet run`）與前端
@@ -107,7 +112,7 @@ playwright/.auth/        ← 登入變體的 storageState 輸出，MUST 加入 .
 | `screenshot` | `'on'` | 全截，搭配 Allure 報告 attach |
 | `trace` | `'on-first-retry'` | trace 檔大，只在重試時存 |
 | `actionTimeout` | `30_000` | 30 秒上限，涵蓋網路延遲 |
-| `projects` | 只有 `chrome`（`channel: 'chrome'`） | 用使用者實際使用的已安裝 Chrome，不下載 Playwright 自帶 Chromium |
+| `projects` | 只有 `chrome`（`channel: 'chrome'`） | 用執行環境內已安裝的 Chrome，不下載 Playwright 自帶 Chromium |
 | `webServer` | `pnpm dev`（mock 模式），CI 不重用既有 server | Playwright 自己起 dev server |
 | `reporter`（CI） | `github` + `html`（可再加 allure） | `github` 讓失敗顯示在 PR 註解；`html` 讓失敗時上傳的報告不是空的。**MUST NOT** 拿掉 `github` |
 
@@ -234,7 +239,7 @@ export default defineConfig({
 
 ```bash
 pnpm add -D -w @playwright/test          # Playwright lives at the repo root, next to playwright.config.ts
-pnpm exec playwright install chrome     # 本機已有 Chrome 可略過
+pnpm exec playwright install chrome     # 沙盒內已有 Chrome 可略過
 pnpm test:e2e
 ```
 
@@ -327,6 +332,7 @@ pnpm exec allure open allure-report
 
 ## 4. 檢查清單
 
+- [ ] 已記錄選址依據，在選定主機的 sbx 無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
 - [ ] `playwright.config.ts` 在 repo 根目錄，內容與 §3.1 一致（偏離處 PR 有說明）
 - [ ] 測試在 `e2e/*.spec.ts`，頁面物件在 `e2e/pages/`，spec 從 `./fixtures` import
 - [ ] 每個 spec 開頭有 JSDoc 說明保護的行為與 jsdom 抓不到的原因
@@ -337,7 +343,7 @@ pnpm exec allure open allure-report
 - [ ] `.gitignore` 含 `test-results/`、`playwright-report/`、`playwright/.auth/`
 - [ ] CI 用 `node-version-file: .nvmrc`、`actions/*` v5（SHA 見 elf-stack 3.5），有 `pnpm exec playwright install --with-deps chrome`，失敗時上傳報告
 - [ ] CI reporter 含 `github` 與 `html`（加 allure 時也沒拿掉 `github`）
-- [ ] 本機 `pnpm test:e2e` 通過；修 bug 的測試已驗證會紅
+- [ ] 選定主機的沙盒內 `pnpm test:e2e` 通過；修 bug 的測試已驗證會紅
 - [ ] 所有 `uses:` 為 40 碼 SHA＋`# 版本` 註解，且與 elf-stack 3.5 對照表逐字一致
 
 ## 5. 常見錯誤
@@ -358,6 +364,7 @@ pnpm exec allure open allure-report
 
 ## 6. 待確認
 
+- [ ] 各沙盒架構（尤其 Linux arm64）能否安裝並啟動 Chrome。無法啟動時回報環境受阻，不改用主機或 Chromium。
 - [ ] `video: 'on'` / `screenshot: 'on'` 全錄全截是否維持（CI artifact 體積大）或改 `retain-on-failure` / `only-on-failure`
 - [ ] 是否正式採用 Allure 取代 Playwright HTML 報告（見 `elf-allure-report`；即使採用，CI 仍保留 `github` reporter）
 - [ ] pnpm 版本：已由 Multica E-45（elf-stack 版本政策修正單）定案，見 `elf-stack`（`packageManager` 以 `pnpm@<PNPM_VERSION>` 佔位）

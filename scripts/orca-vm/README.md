@@ -2,12 +2,14 @@
 
 讓 Orca 的 workspace 跑在遠端機器上。Recipe 定義在 repo 根目錄的 `orca.yaml`（`environmentRecipes`），由 Orca 在使用者電腦上執行這裡的腳本。
 
+要在已授權的 Ubuntu 遠端工作區跑測試，先看[部署 skill](../../workflow/elf-orca-remote/SKILL.md) 與 [Ubuntu 測試主機](#ubuntu-測試主機)。兩個 recipe 都不會自動安裝測試工具或修改帳號。
+
 `orca.yaml` 有兩個 recipe，互不影響，建立 workspace 時在「Run on」擇一：
 
 | Recipe | 機器 | 連線方式 | 說明 |
 | -- | -- | -- | -- |
 | `vercel-sandbox` | 每個 workspace 一台用完即丟的 Vercel Sandbox | Orca-server（`pairingCode`） | 本文件「SSH host」一節以前的全部內容 |
-| `ssh-host` | 你自己網路上既有的一台機器（例如同網段的 VM），所有 workspace 共用 | SSH（Orca 自己連進去） | 最後的「[SSH host](#ssh-host)」一節 |
+| `ssh-host` | 你自己網路上既有的一台機器（例如同網段的 VM），所有 workspace 共用 | SSH（Orca 自己連進去） | 「[SSH host](#ssh-host)」一節 |
 
 `vercel-sandbox` 的 sandbox 裡有這個 repo、Orca headless server、`git`、`gh`、`skillshare`、Claude Code CLI；`create` 在 sandbox 裡啟動 `orca-ide serve`，把配對資訊（`pairingCode`）印給 Orca。
 
@@ -233,3 +235,32 @@ SSH 模式下機器上沒有 Orca 的指令。第 3 步要用的 `orca-ide` 來�
 | clone 失敗、`could not read Username` | 機器上還沒 `gh auth login` 與 `gh auth setup-git` |
 | `warning: <tool> is not installed on the host` | 依「一次性準備」第 3 步安裝 |
 | 機器上 `claude: command not found`，但 `ssh … 'bash -lc "command -v claude"'` 找得到 | 那個終端機是在 `~/.local/bin` 建立之前登入的；`source ~/.profile` 或重新登入 |
+
+## Ubuntu 測試主機
+
+先照[測試位置與隔離流程](../../testing/elf-unit/references/local-sandbox.md)核對專案、工作區與授權。只在指定的 Ubuntu 測試主機、以實際跑測試的**非 root 帳號**操作。適用於獲准的配對伺服器或 Orca 管理的 SSH 工作區。不要對一般部署機、其他人的共用主機或 Vercel 快照執行安裝。遠端不可用就回報，不回退開發機。
+
+### 先檢查，再分別授權
+
+從目標工作區 repo 根目錄執行。每次只選一種動作。不要對整支腳本使用 sudo。
+
+```bash
+bootstrap=scripts/orca-vm/remote/ubuntu-test-host.sh
+bash "$bootstrap" --check
+```
+
+- 預設檢查 Ubuntu 24.04 以上、amd64 或 arm64、`/dev/kvm` 字元裝置、kvm 群組與目前 session 讀寫權、Docker Engine 版本與 systemd 服務、Compose 外掛、獨立 `sbx`、登入及網路政策。失敗回傳非零，按提示處理後重跑。缺 KVM 時由機器擁有者處理硬體或巢狀虛擬化，腳本不載入核心模組、不修改裝置模式。
+- Docker Sandboxes 本身不需要主機 Docker Engine。這裡另檢查團隊測試主機的 Docker Engine 和 Compose。檢查不要求主機 Docker socket 權限，也不證明帳號能操作主機 daemon。整合測試仍要在沙盒內檢查獨立引擎。
+- **只在獲准變更系統套件後**，由管理者確認已依 [Docker 官方 Ubuntu apt 指南](https://docs.docker.com/engine/install/ubuntu/#install-using-the-apt-repository)配置簽章金鑰與套件源，必要時自行執行 `sudo apt-get update`。再於互動終端執行 `bash "$bootstrap" --install`。只補缺少的官方套件（Engine、CLI、containerd.io、Buildx、Compose 外掛、`docker-sbx`）。已有整套 Engine 與外掛時只補缺少的 `docker-sbx`。先審閱模擬清單，確認後在互動終端輸入 `yes`。若後續 apt 提示非預期異動就拒絕。缺官方來源、套件衝突或模擬需移除、升級時停止，由管理者處理。不寫入 apt 來源或 daemon 設定。套件安裝本身可能啟動系統服務。
+- **只在另獲准授予 KVM 權限後**執行 `bash "$bootstrap" --grant-kvm`，僅將目前帳號附加到 `kvm`，不加入 `docker`、不取代其他群組。完整登出再登入，重建仍沿用舊群組的 Orca 連線或終端。用 `id -nG` 和 `test -r /dev/kvm && test -w /dev/kvm` 確認。群組已生效可跳過這步。sudo 提示由操作者直接處理，禁止透過參數、管線、聊天或紀錄傳密碼。
+
+### 登入與驗證
+
+1. 舊 Orca 終端若已取得群組成員資格，可用 `sg kvm -c 'test -r /dev/kvm && test -w /dev/kvm'` 驗證，再以 `sg kvm -c 'bash scripts/orca-vm/remote/ubuntu-test-host.sh --check'` 單次執行。這不會更新父行程。各命令分開執行並立即記錄退出碼，不經 `head` 等管線。在新登入的工作區重新設定上述 `bootstrap` 變數。執行 `sbx --no-input ls -q`。只有出現 `not signed in to Docker` 時才由該使用者親自執行 `sbx login` 並完成瀏覽器授權，不分享登入連結、驗證碼或權杖。詳見 [Docker Sandboxes 安裝文件](https://docs.docker.com/ai/sandboxes/install/)。
+2. 用 `sbx --no-input policy ls` 確認網路政策。只有明確顯示尚未初始化，且環境擁有者已核准時，才由擁有者依 `sbx policy init --help` 選擇政策，例如 `sbx --no-input policy init balanced`。這是全域變更，已有政策不得重設。其他錯誤停止並回報。
+3. 重跑 `bash "$bootstrap" --check`。依共用流程確認沒有個人授權或正式服務憑證可供測試使用。獲准建立拋棄式本機沙盒後，執行 `bash "$bootstrap" --smoke`。它會重驗環境、建立無掛載的 shell 沙盒，檢查成功命令及預期退出碼 7，只移除這次建立成功的名稱，再核對名稱消失。兩個案例均符合預期且清理成功才回傳 0。若中斷、清理失敗或建立結果不明，先核對擁有權與殘留名稱，不可清空全部沙盒。
+4. 留下去敏指令、退出碼和清理證據。這項驗證不含應用測試。測試主機上的登入或政策不會從開發機複製過來。
+
+### 腳本回歸測試
+
+在選定主機已可用的 Linux sbx 內，只需同層的 [ubuntu-test-host.sh](remote/ubuntu-test-host.sh) 和 [ubuntu-test-host.test.sh](remote/ubuntu-test-host.test.sh)。在該目錄執行 `bash ubuntu-test-host.test.sh`。測試使用 Bash 函式模擬系統與 Docker 指令，不需 sudo、帳密或內層 Docker 服務。涵蓋已安裝重跑、僅缺 sbx、來源與套件衝突、群組權限、過期 session、未登入、政策缺失、退出碼、同名建立失敗及清理失敗。
