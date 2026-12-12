@@ -41,6 +41,10 @@ metadata:
 
 ## 2. 固定規則
 
+0. **MUST** 本機測試依團隊 skill `testing__elf-unit` 的 `references/local-sandbox.md`（原始碼見 [本機測試流程](../elf-unit/references/local-sandbox.md)）使用本機 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
+   未登入或無法隔離就停下回報，**MUST NOT** 改跑主機、普通容器或雲端。CI 沿用原流程。
+   包含 `allure run`、重跑和產報告。同一輪 Vitest、xUnit 和 Playwright 共用同一沙盒及 repo 根目錄的 `allure-results/`。只在整輪開始前清空一次，保留原測試退出碼。單純檢視已審核、匯出的報告可在主機進行。
+
 1. **MUST** 用 pnpm 在 repo 根目錄安裝 CLI：`pnpm add -D -w allure`；指令一律 `pnpm exec allure ...`，**MUST NOT** 全域安裝或用 `npx`。
 2. **MUST** 所有框架的結果寫到**同一個** repo 根目錄 `allure-results/`；報告輸出到 `allure-report/`。兩者都加入 `.gitignore`。
 3. **MUST** 每次完整測試前清空 `allure-results/`（CI 用新的 checkout 即可；本機用 §3.6 的 script），否則舊結果混入報告。
@@ -211,6 +215,7 @@ export default defineConfig({
 
 ## 4. 檢查清單
 
+- [ ] 本機已在 sbx 的無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
 - [ ] `allure` 以 `pnpm add -D -w` 安裝在 repo 根目錄，指令一律 `pnpm exec allure`
 - [ ] `allurerc.mjs` 在 repo 根目錄，`output: './allure-report'`
 - [ ] Playwright / Vitest / xUnit 結果都寫到 repo 根目錄 `allure-results/`

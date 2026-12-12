@@ -30,10 +30,14 @@ metadata:
 
 ## 2. 固定規則
 
+0. **MUST** 本機測試依團隊 skill `testing__elf-unit` 的 `references/local-sandbox.md`（原始碼見 [本機測試流程](../elf-unit/references/local-sandbox.md)）使用本機 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
+   未登入或無法隔離就停下回報，**MUST NOT** 改跑主機、普通容器或雲端。CI 沿用原流程。
+   先在沙盒內執行 `docker info` 確認獨立引擎可用，Testcontainers 只用該引擎。不得轉接主機 socket 或遠端 daemon，§2 的拋棄式 DB 例外也限同一沙盒內。
+
 ### 2.1 專案與結構
 
 1. **MUST** 整合測試放在獨立專案 `server/tests/<App>.Api.IntegrationTests/`，與單元測試 `server/tests/<Project>.Tests/` 分開
-   （整合測試需要 Docker，單元測試不需要）；contract / `WebApplicationFactory` 測試也放在這個專案。
+   （整合測試需要 Docker 引擎，單元測試本身不需要）；contract / `WebApplicationFactory` 測試也放在這個專案。
    主專案在 `server/src/<App>.Api/`，兩者都要加進 `server/<App>.slnx`。
 2. **MUST** 目錄結構固定為：
 
@@ -147,15 +151,16 @@ public class OrdersEndpointTests(IntegrationFixture fixture) : IAsyncLifetime
 執行：
 
 ```bash
-# 需要 Docker（本機 Docker Desktop / CI 的 ubuntu-latest 內建）
+# 需要 Docker（本機 sbx 內的獨立引擎 / CI 的 ubuntu-latest 內建）
 dotnet test server/tests/Acme.Api.IntegrationTests --configuration Release
 
-# 只跑單元測試（不需要 Docker）
+# 只跑單元測試（仍在 sbx 內，無需 DB 容器）
 dotnet test server/tests/Acme.Api.Tests
 ```
 
 ## 4. 檢查清單
 
+- [ ] 本機已在 sbx 的無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
 - [ ] 測試在 `server/tests/<App>.Api.IntegrationTests/`，已加入 `server/<App>.slnx`，Infrastructure 五個檔案齊全
 - [ ] 容器映像是 `postgres:18.6`，全部測試共用一個容器
 - [ ] 只用 `UseSetting("ConnectionStrings:Default", ...)` 覆寫連線字串；**沒有** `RemoveAll<ISqlSugarClient>()` 或重新註冊 client
@@ -168,7 +173,7 @@ dotnet test server/tests/Acme.Api.Tests
 - [ ] 外部服務 key 為空、使用替身 handler，沒有真實對外呼叫
 - [ ] 所有類別都有 `[Collection(IntegrationCollection.Name)]`
 - [ ] 修 bug 時把修正改回去確認測試會紅
-- [ ] 本機 `dotnet test` 通過（Docker 已啟動）；CI job 名稱仍是 `server (build · tests)`
+- [ ] 本機沙盒內 `dotnet test` 通過（Docker 已啟動）；CI job 名稱仍是 `server (build · tests)`
 - [ ] 所有 `uses:` 為 40 碼 SHA＋`# 版本` 註解，且與 elf-stack 3.5 對照表逐字一致
 
 ## 5. 常見錯誤
