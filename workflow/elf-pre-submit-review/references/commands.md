@@ -2,7 +2,17 @@
 
 > 以下指令皆已在本機（macOS／Git Bash）實測。先取得 `$BASE`，再往下用。
 
-## 1. 專案根目錄、是否為 git repo
+## 1. 找出工作區有哪些專案
+
+```bash
+# 多個 repo：看每個 repo 的根
+find . -maxdepth 3 -name .git -exec dirname {} \;
+
+# monorepo：看 workspace／solution／crate 清單
+ls pnpm-workspace.yaml *.slnx Cargo.toml 2>/dev/null
+```
+
+逐個專案進去確認是不是 git repo：
 
 ```bash
 git rev-parse --show-toplevel        # 在專案內執行；失敗代表不在 git repo
@@ -13,7 +23,7 @@ git rev-parse --is-inside-work-tree  # true / false
 
 ```bash
 # 開 PR/MR 前（預設）
-BASE=$(git merge-base HEAD origin/main)      # 或 origin/dev、實際目標分支
+BASE=$(git merge-base HEAD origin/dev)       # 或 origin/main、實際目標分支
 
 # push 前
 BASE=$(git rev-parse '@{u}')                 # 沒有 upstream 時改用遠端預設分支的 merge-base
@@ -42,7 +52,7 @@ git -c core.quotepath=off diff --numstat "$BASE" \
   | awk '{a+=$1; d+=$2} END {printf "files=%d +%d -%d\n", NR, a, d}'
 ```
 
-`--numstat` 不含未追蹤檔；規模統計要把未追蹤檔的檔案數另外加上。
+`--numstat` 不含未追蹤檔；規模統計要把未追蹤檔的檔案數另外加上。檔案數 > 40 時，只深入高風險檔，其餘列「未涵蓋」，結論給 `待決定`。
 
 ## 5. diff（先看輪廓，再讀關鍵檔）
 
@@ -62,13 +72,15 @@ git log --oneline "$BASE"..HEAD
 ```bash
 { git -c core.quotepath=off diff -z --name-only "$BASE"; \
   git ls-files -z --others --exclude-standard; } \
-| xargs -0 -I{} sh -c 'test -f "$1" && grep -HIniE "api[_-]?key|secret|token|passw(or)?d|private[ _-]?key|BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{8,}|postgres(ql)?://[^ ]*:[^ @]+@" -- "$1" || true' _ {}
+| xargs -0 -I{} sh -c 'test -f "$1" && grep -HIniE "api[_-]?key|secret|token|passw(or)?d|private[ _-]?key|BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9_-]{8,}|AKIA[0-9A-Z]{16}|postgres(ql)?://[^ ]*:[^ @]+@" -- "$1" || true' _ {}
 ```
+
+掃到疑似憑證時只記 `檔案:行` 與類型，**不要把值寫進回報、指令歷史或 PR**；後續追查用遮罩後的片段。
 
 ## 8. 環境檔是否被納入版控
 
 ```bash
-git ls-files | grep -nE '(^|/)\.env' || echo 'none'
+git -c core.quotepath=off ls-files | grep -nE '(^|/)\.env' || echo 'none'
 ```
 
 ## 9. 依賴檔、schema／migration 是否改動
