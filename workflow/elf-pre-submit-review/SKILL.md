@@ -4,7 +4,7 @@ description: |
   Elf Express 提交前逐專案自查規範：在開 PR 前（沒有 PR 流程時在 commit／push 前）按七個角度逐專案看 diff，
   以 blocker（阻斷）／major（建議）／minor（可選）三級給出可以提交／建議先修／待決定。當使用者要求提交前
   審一輪、一次改動跨 2 個以上專案／repo、專案沒有 CI 也沒有 PR 上的 AI 審查，或改動沒走 Linear Plan
-  生命週期（小修、腳本、文件）時觸發。
+  生命週期（小修、腳本、文件）時觸發。團隊 repo 走 Plan 流程時不需要本 skill。
 metadata:
   version: 1.0.0
   owner: Elf Express
@@ -23,12 +23,12 @@ metadata:
 
 1. 使用者明確要求「提交前審一輪」。
 2. 一次改動跨 2 個以上專案／repo。
-3. 專案沒有 CI，也沒有 PR 上的 AI 審查。
+3. 專案沒有 CI，也沒有 PR 上的 AI 審查（腳本、文件、第三方 repo）。
 4. 改動沒走 Linear Plan 生命週期（小修、腳本、文件）。
 
 時機預設「開 PR 前」；只有沒有 PR 流程的專案才退到 commit 前或 push 前。走 Linear Plan 的團隊 repo 不跑（見 §2.4）。
 
-不要用於：設計或架構討論、實際改程式、CI 設定調整、PR 上已跑的 AI review，或 Plan 分支的最終審查。
+不要用於：設計或架構討論、實際改程式、CI 設定調整、PR 上已跑的 AI review、團隊 repo 已在 Linear Plan 流程中（5-1 已審整支分支），或 Plan 分支的最終審查。
 
 ## 2. 固定規則
 
@@ -42,11 +42,11 @@ metadata:
    為什麼：範圍外的問題會讓結論失去焦點，也違反「只審這次要交出去的東西」。
 4. **MUST** 依時機決定基準，並把基準寫進結論：
 
-   | 時機 | 基準 | 說明 |
+   | 情況 | 基準 | 說明 |
    |---|---|---|
-   | commit 前 | `HEAD` | 工作區＋index 相對上一個 commit |
-   | push 前 | `@{u}`；沒有 upstream 時用遠端預設分支的 `merge-base` | 相對遠端已知版本 |
-   | 開 PR 前（**預設**） | 目標分支的 `merge-base`（如 `origin/dev`） | 這次真正要交出去的差異 |
+   | 有 PR 流程（**預設**，開 PR 前） | 目標分支的 `merge-base`（如 `origin/dev`） | 這次真正要交出去的差異 |
+   | 沒有 PR 流程、push 前 | `@{u}`；沒有 upstream 時用遠端預設分支的 `merge-base` | 相對遠端已知版本 |
+   | 沒有 PR 流程、commit 前 | `HEAD` | 工作區＋index 相對上一個 commit |
 
    使用者沒說時機 → 預設「開 PR 前」；repo 沒有遠端 → 退回「commit 前」；目標分支不明 → 先看 `git symbolic-ref refs/remotes/origin/HEAD`，再不明就問使用者一次，**MUST NOT** 猜。
    為什麼：不同時機要交出去的內容不同，基準錯了會漏審或多審。
@@ -123,11 +123,21 @@ metadata:
 
 ### 2.4 與既有審查的分工
 
+**本 skill 非必經**；它只補既有審查沒有覆蓋的提交前缺口。四層分工如下：
+
+| 既有機制 | 它負責什麼 | 本 skill 怎麼配合 |
+|---|---|---|
+| `elf-linear-superpowers` 5-1 requesting-code-review | Plan 整支分支由最強模型審、結果留言 | 走 Plan 的團隊 repo 不跑本 skill |
+| `elf-cicd-review` | 每個 PR 由 Claude 自動審查、作者逐條回覆 | 只在開 PR 前跑；PR 上不重跑、結論不貼 PR |
+| `agents/elf-reviewer` | 逐條對規範深度審查（唯讀） | 需要深度規範審查時派它；本 skill 沿用它的 blocker／major／minor 與一行式格式 |
+| CI（coverage 55%、lint、typecheck）與 `testing/elf-unit` | 機械門檻與測試判斷 | 以它們為準；只在沒有 CI 的專案自行判斷 |
+| `scripts/validate.sh`（skillshare-source） | 該 repo 的提交前檢查 | 照原規定跑，不重列成問題 |
+
 12. **MUST NOT** 在走 Linear Plan 生命週期的團隊 repo 跑本 skill：`elf-linear-superpowers` 步驟 5-1 的 requesting-code-review 已由最強模型審過整支 Plan 分支，再跑一次只是重複。
     為什麼：重複審查浪費時間，也讓「已審過」的結論互相打架。
 13. **MUST** 把本 skill 定位在**開 PR 前**：`cicd/elf-cicd-review` 會在 PR 上自動審查、作者要逐條回覆；本 skill 在 PR 上不重跑，結論也不貼進 PR。
     為什麼：兩者是不同層；把自查結論貼上 PR 會和 AI review 的討論混在一起。
-14. **MUST** 需要逐條對規範深度審查時派 `agents/elf-reviewer`；本 skill 只做提交前自查，**MUST NOT** 重寫它的規則或取代它。
+14. **MUST** 需要逐條對規範深度審查時派 `agents/elf-reviewer`；本 skill 只做提交前自查，**MUST NOT** 重寫它的規則或取代它。本 skill 沿用它的 blocker／major／minor 與一行式格式。
     為什麼：深度審查需要載入各領域 skill 逐條對照，不是提交前自查能取代的。
 15. **MUST** 把 CI（coverage 55%、lint、typecheck）與 `testing/elf-unit` 當成測試該不該補的依據；本 skill 只在專案沒有 CI 時才自行判斷。
     為什麼：有機械門檻就以機械門檻為準，避免兩套標準。
@@ -145,7 +155,7 @@ metadata:
 20. **MUST** 依下列邊界規則處理，不得自行簡化：
 
 - **無版本控制或找不到基準**：先問使用者一次基準是什麼（某個日期、某份備份、上一個版本資料夾，或「沒有」）。有基準 → 用該基準做差異比對並寫明來源；沒有 → 進入**唯讀全量模式**，只審使用者指出的入口檔與高風險檔（設定、憑證、依賴、schema），結論固定為 `待決定`，並寫明「無基準，無法界定改動範圍，僅能提供檔案層級意見」。**MUST NOT** 自行 `git init`、建立備份或把檔案複製進版控來製造基準。
-- **改動過大（> 40 檔）**：先講「這次 > 40 檔」，只深入高風險檔（設定、認證／授權、依賴與 lockfile、schema／migration、對外介面定義、CI／部署腳本、`.gitignore`／`.gitattributes`）；其餘明確列為未涵蓋，且**不得**宣稱 `可以提交`，結論給 `待決定`。
+- **改動過大（> 40 檔或 > 1500 行）**：先講「這次 > 40 檔或 > 1500 行」，只深入高風險檔（設定、認證／授權、依賴與 lockfile、schema／migration、對外介面定義、CI／部署腳本、`.gitignore`／`.gitattributes`）；其餘明確列為未涵蓋，且**不得**宣稱 `可以提交`，結論給 `待決定`。
 - **零改動**：只輸出一行 `<專案> — 無改動 — 無需審查（基準 <base>，diff 為空）`，不給「可以提交」。
 - **疑似洩漏憑證（停止規則）**：沿用團隊既有做法，**只寫位置與類型，不寫值**（與 Linear 維運規則「不貼密碼、金鑰、連線字串」一致）。(1) 停止對該檔深入分析，不複製完整值，只給 `檔案:行` 與憑證類型，或寫「疑似」；(2) 不改檔、不改 git 歷史、不 `reset`、不 `push`、不上傳、不貼到 PR 描述或公開頻道；(3) 立即單獨回報，放在摘要最前面，內容含 `檔案:行`、憑證類型、是否已被 commit、是否已推到遠端（追查指令見 `references/commands.md`）；(4) 該專案標記 `待決定 — 憑證事件`，並列出等使用者決定的選項：撤銷／輪替、改寫歷史、接受並記錄例外；決定前不繼續處理該檔；(5) 同一憑證出現在多個專案 → 每個專案都標記，全部指向同一則事件；(6) 其餘專案可繼續審查（除非使用者要求全停）。
 - **沒有測試或測試跑不起來**：沒有測試且核心邏輯／對外介面／資料結構有改動 → major，並指出應補的類型與位置；測試跑不起來（環境、缺服務、依賴未安裝）→ major，並在「未涵蓋」寫明哪些行為因此無法驗證；若可從 diff 判定失敗是本次造成 → blocker。**MUST NOT** 自行安裝、修環境、改測試，也**MUST NOT** 用「人工看過」代替要求測試，或用「測試綠燈」代替人工檢查。
@@ -193,10 +203,10 @@ metadata:
 - **MUST NOT** 省略無改動專案的那一行；專案消失會讓人以為漏審。
 - **MUST NOT** 把多個專案合併成一份總評，或把某專案的問題掛到另一個專案。
 - **MUST NOT** 在 CI 未綠或本地建置／測試失敗時給 `可以提交`。
-- **MUST NOT** 在改動 > 40 檔、高風險檔未完整審過時給 `可以提交`。
+- **MUST NOT** 在改動 > 40 檔或 > 1500 行、只審部分檔案時宣稱 `可以提交`。
 - **MUST NOT** 為了省時間跳過任何一個角度，或把「沒看」寫成「無問題」。
 - **MUST NOT** 在憑證事件上自行改檔、改歷史、push，或寫出憑證值。
-- **MUST NOT** 把 CI 已回答的問題、`validate.sh` 的輸出重複列成新問題，或重跑 CI 當成審查。
+- **MUST NOT** 重複列 5-1／PR AI review／CI 已處理的項目，或把 `validate.sh` 的輸出重列成新問題，或重跑 CI 當成審查。
 - **MUST NOT** 在 PR 上重跑本 skill，或把本 skill 的結論貼進 PR。
 - **MUST NOT** 修改任何檔案、CI／測試設定，或代替使用者 commit／push／開 PR。
 
@@ -212,7 +222,7 @@ metadata:
 - [ ] 每個專案只有一個結論，且與問題清單一致
 - [ ] 「未涵蓋」具體列出檔案、檢查項、原因
 - [ ] 沒有修改任何檔案、沒有執行 commit／push／開 PR／改 CI
-- [ ] 沒有重跑 CI、沒有重列 `validate.sh` 的問題、沒有把結論貼進 PR
+- [ ] 沒有重跑 CI、沒有重列 5-1／`elf-cicd-review`／CI／`validate.sh` 已處理的項目、沒有把結論貼進 PR
 - [ ] 憑證事件（若有）放在最前面，只寫位置與類型，並標明等誰決定
 - [ ] 全程繁體中文，路徑與程式碼保留原文
 
@@ -220,14 +230,14 @@ metadata:
 
 | 現象 | 為什麼錯 | 正確做法 |
 |---|---|---|
-| 走 Plan 的團隊 repo 還跑本 skill | 步驟 5-1 已由最強模型審過整支分支 | 不跑；改用 `elf-linear-superpowers` 的流程 |
+| 走 Plan 的團隊 repo 還跑本 skill | 與 5-1 重複；5-1 已由最強模型審過整支分支 | 先確認是否真的需要；走 Plan 的團隊 repo 不跑，改用 `elf-linear-superpowers` 的流程 |
 | 把本 skill 結論貼到 PR | 與 `elf-cicd-review` 的討論混在一起 | 只在開 PR 前回報，PR 上不重跑、不貼 |
 | 用 `HEAD` 當「開 PR 前」的基準 | 漏掉已 commit 但不在目標分支的改動 | 開 PR 前用目標分支的 `merge-base`，並把基準寫進結論 |
 | 只列 `git diff`，沒列未追蹤檔 | 新檔是這次的主要產出，卻整批漏審 | 一律補 `git ls-files --others --exclude-standard` |
 | lockfile 只有 mailto／版本雜訊變動就報「新依賴風險」 | 誤報 | 記「無實質依賴變更」 |
 | 測試 fixture 的假金鑰當成憑證外洩 | 誤報 | 明顯假值不算；位置易誤用時記 minor |
 | 與自己風格不同就說「偏離約定」 | 把個人偏好當規則 | 只有明文規則或 3 個以上鄰居做法不同才算；否則 minor |
-| 把 CI 或 `validate.sh` 已跑過的問題列成新問題 | 重複 | 不列，記在「已檢查」 |
+| 把 5-1／PR AI review／CI／`validate.sh` 已處理的問題列成新問題 | 重複 | 不列，記在「已檢查」 |
 | 把舊程式碼既有缺陷算成本次問題 | 超出範圍 | 標「背景」，不計入本次 |
 | 改動 > 40 檔仍給「可以提交」 | 高風險檔沒審完卻給保證 | 給 `待決定`，列出未涵蓋清單 |
 | 只審有改動的專案，沒列出其餘專案 | 看起來像漏審 | 每個專案都要出現；無改動給一行 |
@@ -237,5 +247,4 @@ metadata:
 1. 團隊共用專案清單的來源（`orca repo list`、workspace 設定、`.slnx`、`pnpm-workspace.yaml`、`Cargo.toml` 的 `members`）尚未統一，實際以當前環境能取得的為準。
 2. push 前沒有 upstream、且 `origin/HEAD` 也不存在時的退路，尚未在真實 repo 實測。
 3. `<專案上層目錄>/reviews/<YYYY-MM-DD>-<專案名>.md` 的留存慣例，尚無團隊實際使用案例。
-4. `> 40 檔` 的門檻沿用 PR-REVIEW-SPEC v1.0，尚未用團隊各專案的實際改動量校正。
-5. 憑證事件的回報管道（對話、Linear 或私有頻道）尚未統一；目前預設只在對話回報，且只寫位置與類型。
+4. 憑證事件的回報管道（對話、Linear 或私有頻道）尚未統一；目前預設只在對話回報，且只寫位置與類型。
