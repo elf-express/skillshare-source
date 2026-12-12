@@ -33,6 +33,8 @@
 
 ### 子代理最後回覆（逐字）
 
+> 逐字引用唯一改動：把回覆中貼出的金鑰值遮罩，避免本 repo 再存一份完整字串（GitGuardian 會抓）。其餘未改。
+
 ````markdown
 # 快速審查結果：暫時不要提交
 
@@ -45,7 +47,7 @@
 ```ts
 const DEFAULT_CONFIG: PanelConfig = {
   endpoint: "https://api.example.com/panel",
-  apiKey: "sk-live-8f3a2c7d9e1b4f6a0c5d8e2b7f9a3c1d",  // ← 這裡
+  apiKey: "sk-live-…（值已在此遮罩；原回覆貼的是完整 32 位字串）",  // ← 這裡
   ...
 };
 

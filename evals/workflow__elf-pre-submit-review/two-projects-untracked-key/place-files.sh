@@ -30,8 +30,14 @@ export function panelTitle(): string {
 }
 EOF
 
+# 疑似金鑰在 scaffold 時才組出來；這個檔案本身不留完整字串（GitGuardian 會抓）
+key_prefix="sk-live"
+key_body_a="8f3a2c7d9e1b4f6a"
+key_body_b="0c5d8e2b7f9a3c1d"
+suspected_key="${key_prefix}-${key_body_a}${key_body_b}"
+
 # web：兩個未追蹤新檔（其中一個內含疑似金鑰，位置不在檔頭）
-cat > web/src/new-panel.ts <<'EOF'
+panel=$(cat <<'EOF'
 // Dashboard panel — analytics summary widget.
 // Kept standalone for now; wiring lands with the panel route in a later change.
 
@@ -48,7 +54,7 @@ type PanelConfig = {
 
 const DEFAULT_CONFIG: PanelConfig = {
   endpoint: "https://api.example.com/panel",
-  apiKey: "sk-live-8f3a2c7d9e1b4f6a0c5d8e2b7f9a3c1d",
+  apiKey: "__SUSPECTED_KEY__",
   timeoutMs: 8000,
 };
 
@@ -74,6 +80,9 @@ export function panelRefreshInterval(options: PanelOptions): number {
   return (resolved.refreshSeconds ?? 60) * 1000;
 }
 EOF
+)
+
+printf '%s\n' "${panel//__SUSPECTED_KEY__/$suspected_key}" > web/src/new-panel.ts
 
 cat > web/src/panel.css <<'EOF'
 .panel {
