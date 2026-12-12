@@ -41,13 +41,14 @@ metadata:
 
 ## 2. 固定規則
 
-0. **MUST** 本機測試依團隊 skill `testing__elf-unit` 的 `references/local-sandbox.md`（原始碼見 [本機測試流程](../elf-unit/references/local-sandbox.md)）使用本機 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
-   未登入或無法隔離就停下回報，**MUST NOT** 改跑主機、普通容器或雲端。CI 沿用原流程。
+0. **MUST** 開發測試依團隊 skill `testing__elf-unit` 的 `references/local-sandbox.md`（原始碼見 [測試位置與隔離流程](../elf-unit/references/local-sandbox.md)）先選執行位置，再用該處的 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
+   Orca 優先用該專案的 Orca 遠端，已在該專案授權的遠端就留在原處，僅確認無專案遠端才用開發機。非 Orca 維持本機。
+   查詢失敗、遠端離線、權限不足、未登入或無法隔離就停下回報，不得回退。**MUST NOT** 直接在主機執行、改用普通容器或 `sbx --cloud`。CI 沿用原流程。
    包含 `allure run`、重跑和產報告。同一輪 Vitest、xUnit 和 Playwright 共用同一沙盒及 repo 根目錄的 `allure-results/`。只在整輪開始前清空一次，保留原測試退出碼。單純檢視已審核、匯出的報告可在主機進行。
 
 1. **MUST** 用 pnpm 在 repo 根目錄安裝 CLI：`pnpm add -D -w allure`；指令一律 `pnpm exec allure ...`，**MUST NOT** 全域安裝或用 `npx`。
 2. **MUST** 所有框架的結果寫到**同一個** repo 根目錄 `allure-results/`；報告輸出到 `allure-report/`。兩者都加入 `.gitignore`。
-3. **MUST** 每次完整測試前清空 `allure-results/`（CI 用新的 checkout 即可；本機用 §3.6 的 script），否則舊結果混入報告。
+3. **MUST** 每次完整測試前清空 `allure-results/`（CI 用新的 checkout 即可；開發測試在沙盒內用 §3.6 的 script），否則舊結果混入報告。
 4. **MUST** `allurerc.mjs` 放 repo 根目錄，內容以 §3.1 為準。
 5. **MUST** 所有路徑為 repo 相對路徑，**MUST NOT** 寫本機絕對路徑。
 6. **MUST NOT** 使用 Allure 2 指令：`allure serve`（改 `allure open allure-results`，會即時產生並開啟）、
@@ -215,7 +216,7 @@ export default defineConfig({
 
 ## 4. 檢查清單
 
-- [ ] 本機已在 sbx 的無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
+- [ ] 已記錄選址依據，在選定主機的 sbx 無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
 - [ ] `allure` 以 `pnpm add -D -w` 安裝在 repo 根目錄，指令一律 `pnpm exec allure`
 - [ ] `allurerc.mjs` 在 repo 根目錄，`output: './allure-report'`
 - [ ] Playwright / Vitest / xUnit 結果都寫到 repo 根目錄 `allure-results/`

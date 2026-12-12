@@ -26,8 +26,9 @@ metadata:
 
 ## 2. 固定規則
 
-0. **MUST** 本機測試依[本機測試流程](references/local-sandbox.md)使用本機 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
-   未登入或無法隔離就停下回報，**MUST NOT** 改跑主機、普通容器或雲端。CI 沿用原流程。
+0. **MUST** 開發測試依[測試位置與隔離流程](references/local-sandbox.md)先選執行位置，再用該處的 Docker Sandboxes（`sbx`），避免測試改動主機或使用個人憑證。
+   Orca 優先用該專案的 Orca 遠端，已在該專案授權的遠端就留在原處，僅確認無專案遠端才用開發機。非 Orca 維持本機。
+   查詢失敗、遠端離線、權限不足、未登入或無法隔離就停下回報，不得回退。**MUST NOT** 直接在主機執行、改用普通容器或 `sbx --cloud`。CI 沿用原流程。
    只跑 xUnit / Vitest 不需啟動資料庫。量測整個 .NET 方案時，另依 `elf-integration` 檢查沙盒內的 Docker。
 
 ### 2.1 測試檔放置位置
@@ -374,7 +375,7 @@ pnpm --filter @<scope>/web add -D -E vitest@<VITEST_VERSION> @vitest/coverage-v8
 | Line | **55%**（強制） | 低於門檻 CI 不通過 |
 | Branch | 50%（建議） | 暫不強制，作為觀察指標 |
 
-量測指令（本機在沙盒內執行）：
+量測指令（開發測試在選定主機的沙盒內執行）：
 
 ```bash
 # 前端（Vitest）
@@ -394,7 +395,7 @@ dotnet test server/<App>.slnx -p:CollectCoverage=true -p:Threshold=55 -p:Thresho
 
 ## 4. 檢查清單
 
-- [ ] 本機已在 sbx 的無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
+- [ ] 已記錄選址依據，在選定主機的 sbx 無憑證副本執行，記錄退出碼與通過／失敗／跳過數，只清理本次自建沙盒；受阻時列出未跑項目
 - [ ] 前端測試檔是 `Xxx.test.ts`，與 `Xxx.vue` / `xxx.ts` 同資料夾（不是 `.test.vue`、不是 `.spec.ts`）
 - [ ] .NET 測試在 `server/tests/<Project>.Tests/`、已加入 `server/<App>.slnx`，資料夾結構比照主專案
 - [ ] 測試 csproj 沒有 `Version=`、沒有自己的 `TargetFramework`，用 `coverlet.msbuild`（沒有 `coverlet.collector`）
@@ -406,7 +407,7 @@ dotnet test server/<App>.slnx -p:CollectCoverage=true -p:Threshold=55 -p:Thresho
 - [ ] 領域拒絕斷言回傳 `false` / 結果 enum，沒有期待例外；沒有為了測試新增 repository
 - [ ] 沒有 mock `ISqlSugarClient`（改寫整合測試）
 - [ ] 修 bug 的測試：**把修正暫時改回去，確認測試會紅**，再改回來（參考專案曾兩次出現「測試綠但程式早已壞」）
-- [ ] `pnpm exec vitest run --coverage` 與 §覆蓋率目標 的 `dotnet test` 指令在本機沙盒內皆通過，line ≥ 55%
+- [ ] `pnpm exec vitest run --coverage` 與 §覆蓋率目標 的 `dotnet test` 指令在選定主機的沙盒內皆通過，line ≥ 55%
 
 ## 5. 常見錯誤
 
